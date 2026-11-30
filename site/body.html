@@ -1,0 +1,95 @@
+<body>
+<div id="wrap">
+<div id="banner">
+<div class="bul" aria-hidden="true"><i style="background:var(--red)"></i><i style="background:var(--orange)"></i><i style="background:var(--green)"></i></div>
+<h1>The Better Station <span>Problem</span></h1>
+<div class="tag">Companion GitHub Pages :: which station should you walk to? :: Red, Orange &amp; Green Lines</div>
+</div>
+<div id="nav"><a href="#top">Map</a> | <a href="paper/better_station_paper.pdf">The Paper (PDF)</a> | <a href="#math">The Math</a> | <a href="#about">About</a> &nbsp; <span class="new"><span class="blink">NEW!</span> Now with walking-speed variability</span></div>
+
+<div class="intro" id="top">
+<p>Welcome! Drop a <b>start</b> and an <b>end</b> anywhere in Boston. This page tries every station you could walk to and ranks the routes by expected door-to-door time. The stations don't move and the trains mostly behave, so the thing that really decides the answer is <b>how fast you walk</b>. Slide the walking speed and watch the winner change.</p>
+<p>Companion GitHub Pages for <i>The Better Station Problem: Revisiting How Pedestrians Choose Between Trains</i> by Brendan M. Unikewicz and Joie C. Wang.</p>
+</div>
+
+<table class="layout"><tr>
+<td class="mapcol">
+<div class="bar">
+<div class="seg" id="mode" role="group" aria-label="Pin to place"><button data-m="A" aria-pressed="true">Place start</button><button data-m="B" aria-pressed="false">Place end</button></div>
+<label for="preset">Examples:</label>
+<select id="preset"><option value="">Choose a trip...</option></select>
+<label for="basemap">Map:</label>
+<select id="basemap"><option value="voyager">Streets</option><option value="light">Light</option><option value="osm">OpenStreetMap</option><option value="none">Lines only</option></select>
+</div>
+<div class="bar">
+<form class="search" id="search" role="search"><input id="q" type="search" placeholder="Search an address or place in Boston" autocomplete="off" aria-label="Search an address or place"><button class="btn" type="submit">Go!</button><div class="hits" id="hits" hidden></div></form>
+<button class="btn" id="locate" type="button">Use my location</button>
+</div>
+<div class="mapbox" id="mapbox">
+<div id="tiles" aria-hidden="true"></div>
+<svg id="map" role="img" aria-label="Map of Boston rapid transit with the chosen route"></svg>
+<div class="zoom"><button class="btn" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out">&minus;</button></div>
+<div class="attr" id="attr" hidden>&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors<span id="cartoAttr"> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></span></div>
+</div>
+<p class="hint" id="tilemsg" hidden>The street map could not load here. It needs internet access, and some previews block it; on a normal web page it will appear. Everything else works without it.</p>
+<p class="hint" id="hint">Click the map, or search an address, to place the start pin, then the end pin. Drag a pin to fine-tune it. Drag the map to pan; scroll or pinch to zoom.</p>
+<div class="legend"><span><i style="background:var(--red)"></i>Red Line</span><span><i style="background:var(--orange)"></i>Orange Line</span><span><i style="background:var(--green)"></i>Green Line</span><span><i class="walk"></i>walking</span></div>
+<p class="disclaimer"><b>Disclaimer:</b> Not all map data may be accurately represented. Station positions come from MBTA data, but the river, bridges and walking paths are simplified, and train service is modelled from assumptions, not live arrivals. The street map is from OpenStreetMap and CARTO and address search from OpenStreetMap Nominatim; both need an internet connection and are for orientation only. This page is here to show the math and the probabilistic reasoning in the paper, not to catch a train.</p>
+</td>
+<td aria-live="polite">
+<div class="box"><div class="hd">Your trip</div><div class="bd">
+<div id="result"><p class="empty">Place both pins to see the best route.</p></div>
+<ol class="steps" id="steps"></ol>
+</div></div>
+<div class="box"><div class="hd">Every station worth walking to</div><div class="bd">
+<div class="alts" id="alts"></div>
+<p class="note">Tick = expected time. Grey bar = 10th to 90th percentile. Click a row to draw that route.</p>
+</div></div>
+<div class="box"><div class="hd">Who should walk farther?</div><div class="bd">
+<div class="curve"><svg id="curve" aria-label="Expected time against walking speed for each route"></svg></div>
+<p class="note">Expected time vs. walking speed for the same routes (colours as above). Dotted line = your speed. Where two curves cross, the answer changes.</p>
+</div></div>
+<fieldset>
+<legend>Assumptions</legend>
+<div class="ctl"><label for="v">Walking speed</label><output id="vO"></output><input type="range" id="v" min="0.6" max="2.4" step="0.02" value="1.34"></div>
+<div class="note">How the trains are spread out:</div>
+<div class="seg sm" id="model" role="group" aria-label="Train model" style="margin:4px 0">
+<button data-m="clock" aria-pressed="true">Clockwork</button><button data-m="jitter" aria-pressed="false">Jittered</button><button data-m="random" aria-pressed="false">Randomly placed</button>
+</div>
+<div class="ctl" id="sigC" hidden><label for="sig">Lateness per train (std. dev.)</label><output id="sigO"></output><input type="range" id="sig" min="0.25" max="4" step="0.25" value="1.5"></div>
+<div class="ctl"><label for="hR">Red Line headway, trunk</label><output id="hRO"></output><input type="range" id="hR" min="3" max="20" step="0.5" value="6"></div>
+<div class="ctl"><label for="hO">Orange Line headway</label><output id="hOO"></output><input type="range" id="hO" min="3" max="20" step="0.5" value="6"></div>
+<div class="ctl"><label for="hG">Green Line headway, each branch</label><output id="hGO"></output><input type="range" id="hG" min="4" max="24" step="0.5" value="8"></div>
+<div class="ctl"><label for="xf">Transfer, platform to platform</label><output id="xfO"></output><input type="range" id="xf" min="0" max="6" step="0.5" value="2"></div>
+<div class="ctl"><label for="dw">Dwell at each stop</label><output id="dwO"></output><input type="range" id="dw" min="10" max="90" step="5" value="30"></div>
+<div class="ctl"><label for="det">Street detour factor</label><output id="detO"></output><input type="range" id="det" min="1" max="1.6" step="0.05" value="1.15"></div>
+<button class="btn" id="reset" style="margin-top:4px">Reset assumptions</button>
+</fieldset>
+</td>
+</tr></table>
+
+<div class="math" id="math">
+<h2>The math behind the answer</h2>
+<table class="mgrid"><tr>
+<td><h3>It's mostly deterministic</h3><p>Stations don't move and every train on a line covers the same track. For two stations on one line, compare the extra walk to the farther station with the train's time between them, <span class="eq"><i>K</i> = &delta; &minus; (&tau;<sub>2</sub> &minus; &tau;<sub>1</sub>)</span>. If <i>K</i> &ge; 0 the farther station is never worse, for <u>any</u> timetable; otherwise the nearer one is. The loser loses nothing or exactly one train.</p></td>
+<td><h3>So the walker decides</h3><p>Each route's expected time is <span class="eq"><i>a</i> + <i>b</i>/<i>v</i></span>: waiting and riding <i>a</i>, plus <i>b</i> metres of walking at speed <i>v</i>. Two routes swap places at <span class="eq"><i>v</i> = (<i>b</i><sub>2</sub> &minus; <i>b</i><sub>1</sub>)/(<i>a</i><sub>1</sub> &minus; <i>a</i><sub>2</sub>)</span>, where their curves cross on the speed chart. The faster you walk, the longer the walk you should accept.</p></td>
+</tr><tr>
+<td><h3>Your own pace is the wild card</h3><p>Walking speeds vary a lot more than train running times, and a slow day costs more than a fast day saves. If your speed <i>V</i> varies, plan with your harmonic mean speed <span class="eq"><i>v</i><sub>h</sub> = 1/E[1/<i>V</i>]</span>, which is always a bit slower than your average. Unsure of yourself? Lean toward the shorter walk.</p></td>
+<td><h3>Expected wait</h3><p>If you show up at a random moment you're more likely to land in a long gap than a short one, so your average wait is <span class="eq">E[<i>W</i>] = (<i>H</i>/2)(1 + CV&sup2;)</span>. Clockwork trains give <i>H</i>/2. Jitter of &sigma; adds &sigma;&sup2;/<i>H</i>. Randomly placed trains give close to a full headway, <i>H</i>&middot;<i>N</i>/(<i>N</i>+1).</p></td>
+</tr><tr>
+<td><h3>When the trains do matter</h3><p>Where <i>m</i> branches share a platform, trains come <i>m</i> times as often, so the gap is <i>H</i>/<i>m</i>. That is why Government Center (B, C, D and E) beats Haymarket (D and E only) on waiting, and why it gets more attractive the worse the Green Line is running.</p></td>
+<td><h3>The spread</h3><p>The grey bars show the 10th to 90th percentile from 1,500 simulated trips per route, drawing each wait from the chosen train model. Routes with transfers pay two random waits, so their bars are wider.</p></td>
+</tr></table>
+</div>
+
+<div class="foot" id="about">
+<table><tr>
+<td><p><b>How it works.</b> Every option is a walk to some station, waits and rides on the Red, Orange or Green Line with 30-second dwells and transfers, and a walk to the end. Stations served by several branches (Government Center, Copley, the Red Line trunk) get proportionally shorter waits.</p></td>
+<td><p><b>Walking.</b> Distances are straight lines times the street detour factor. Walks that would cross the Charles River are sent over the nearest walkable bridge. Real street routes differ; the river and bridges are approximate.</p></td>
+<td><p><b>Data.</b> Station locations from the MBTA GTFS stop file; line speeds calibrated to published averages (Red 22.05 mph, Orange 20.40 mph, Green central subway 9.8 mph). Headways are adjustable assumptions, not live service.</p></td>
+</tr></table>
+<hr>
+<p style="text-align:center">&copy; 2026 Brendan M. Unikewicz &amp; Joie C. Wang &middot; <a href="paper/better_station_paper.pdf">Read the paper</a> &middot; Last updated November 30, 2026</p>
+<div class="badges"><span class="badge"><b>BEST VIEWED</b><i>1024&times;768</i></span> <span class="badge"><b>MADE WITH</b><i>MONTE CARLO</i></span> <span class="badge"><b>UNOFFICIAL</b><i>NOT THE MBTA</i></span></div>
+</div>
+</div>
