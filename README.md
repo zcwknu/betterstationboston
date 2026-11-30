@@ -5,7 +5,7 @@ Brendan M. Unikewicz and Joie C. Wang
 
 Have you ever had to decide which station to catch a train from, only to end up disagreeing with someone about which station to choose? Trains are well understood. The pedestrian walking to them is not. This repository has the paper, the code behind every number in it, and an interactive map of Boston's MBTA network where you can try the better-station logic yourself.
 
-- **Live map:** `https://<your-username>.github.io/betterstationboston/`
+- **Live map:** `https://zcwknu.github.io/betterstationboston/`
 - **Paper (PDF):** [`paper/better_station_paper.pdf`](paper/better_station_paper.pdf)
 
 ## Repository layout
@@ -52,13 +52,6 @@ python3 build_site.py       # after editing anything in site/, rebuilds ../index
 ```
 
 Simulations use a fixed random seed, so a rebuild reproduces the paper's numbers exactly.
-
-## Publishing on GitHub Pages
-
-1. Create a repository named `betterstationboston` and upload this folder's contents to its root, including the hidden `.nojekyll` file.
-2. In **Settings → Pages**, set **Source** to *Deploy from a branch* and choose `main` and `/ (root)`.
-3. The map goes live at `https://<your-username>.github.io/betterstationboston/` a minute later.
-4. Put your username into the two `\newcommand` lines near the top of `paper/main.tex` (`\repourl` and `\pagesurl`), so the links in the paper's conclusion point to the right place.
 
 ## Notes
 
