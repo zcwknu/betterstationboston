@@ -1,0 +1,6 @@
+analysis/output/
+__pycache__/
+*.aux
+*.log
+*.out
+paper/main.pdf
