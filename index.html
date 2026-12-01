@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Better Station Problem :: Companion GitHub Pages</title>
+<title>The Better Station Problem :: Boston MBTA</title>
 <meta name="description" content="Drop two pins in Boston and find the best station to walk to, using the expected-time model from The Better Station Problem.">
 <style>
 /* hand-rolled, circa 2005. tables for layout, Verdana for everything, links are blue. */
@@ -109,6 +109,48 @@ h3{font:bold 12px Verdana,sans-serif;color:#003366;margin:0 0 3px}
 .badge b{display:inline-block;padding:1px 4px;background:#003366;color:#fff}
 .badge i{display:inline-block;padding:1px 4px;background:#ffcc00;color:#000;font-style:normal}
 hr{border:0;border-top:1px solid #999;margin:8px 0}
+
+.essay{padding:10px 14px 6px;border-top:1px solid #999;font-size:12.5px;line-height:1.6}
+.essay p{margin:0 0 9px;max-width:92ch}
+.essay h3{font-size:13px;margin:14px 0 5px}
+.essay ol.tight,.essay ul.tight{margin:4px 0 10px;padding-left:22px;max-width:76ch}
+.essay li{margin-bottom:4px}
+.essay a{font-weight:normal}
+figure{margin:12px 0 14px;border:1px solid #bbb;background:#fff;padding:8px}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:11px;color:#333;margin-top:6px;line-height:1.45}
+.eqn{display:flex;align-items:center;gap:10px;margin:8px 0 10px;padding:6px 10px;background:#f7f7f2;border-left:3px solid #336699;overflow-x:auto}
+.eqn math{flex:1;font-size:16px}
+.eqno{font-family:"Times New Roman",Times,serif;font-size:13px;color:#333}
+math{font-family:"Latin Modern Math","STIX Two Math","Cambria Math","Times New Roman",serif}
+sup.fn{font-size:9px;color:#990000}
+.fnote{font-size:10.5px;color:#444;border-top:1px dotted #999;padding-top:4px}
+details{margin:6px 0 8px;border:1px solid #ccc;padding:4px 8px;background:#fbfbfb}
+details>summary{cursor:pointer;font-weight:bold;color:#003366;padding:2px 0}
+table.data{border-collapse:collapse;font-size:11px;margin:6px 0;width:100%;max-width:760px}
+table.data caption{caption-side:bottom;text-align:left;font-size:10.5px;color:#444;padding-top:5px;line-height:1.4}
+table.data th{background:#336699;color:#fff;font-weight:bold;padding:3px 6px;border:1px solid #fff;text-align:center}
+table.data td{padding:2px 6px;border-bottom:1px dotted #bbb;text-align:right;white-space:nowrap}
+table.data td:first-child,table.data td:nth-child(2){text-align:left}
+table.data tbody tr:nth-child(even){background:#f2f5fa}
+table.data tr.sep td{background:#e4e8ef;font-style:italic;text-align:left;border-bottom:1px solid #999;padding:2px 6px}
+.data-wrap{overflow-x:auto}
+ol.refs{font-size:11px;padding-left:26px;max-width:80ch}
+ol.refs li{margin-bottom:3px}
+code{font:11px "Courier New",monospace;background:#eee;padding:0 3px}
+.more{display:block;width:100%;margin-top:4px;text-align:center;font-weight:bold;color:#003366;background:#e4e8ef}
+.toggles{font-size:11px;margin:6px 0 4px}.toggles label{margin-right:8px;white-space:nowrap}
+details.adv{margin:8px 0 2px;border:1px dotted #336699;background:#fff;padding:3px 6px}
+details.adv>summary{font-size:11px}
+.legend i.bus{height:0;border-top:3px dashed;background:none}
+.try{margin:8px 0 14px;padding:7px 10px 7px 34px;background:#ffffe1;border:1px solid #cc9900;font-size:12px;line-height:1.55;position:relative;max-width:92ch}
+.try::before{content:"\25B6";position:absolute;left:11px;top:7px;color:#cc6600;font-size:12px}
+.try b:first-child{color:#993300}
+.limits{border:2px solid #990000;background:#fff5f2;padding:8px 12px 4px}
+.limits ul.tight{max-width:92ch}
+#errors h2{color:#990000;border-bottom-color:#990000}
+.presets{font-size:11px;margin:-2px 0 8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.presets button{font-size:10.5px;padding:2px 7px;min-height:22px}
 </style>
 </head>
 <body>
@@ -116,21 +158,20 @@ hr{border:0;border-top:1px solid #999;margin:8px 0}
 <div id="banner">
 <div class="bul" aria-hidden="true"><i style="background:var(--red)"></i><i style="background:var(--orange)"></i><i style="background:var(--green)"></i></div>
 <h1>The Better Station <span>Problem</span></h1>
-<div class="tag">Companion GitHub Pages :: which station should you walk to? :: Red, Orange &amp; Green Lines</div>
+<div class="tag">Which station should you walk to? :: a notebook on trains, pedestrians and Boston's MBTA</div>
 </div>
-<div id="nav"><a href="#top">Map</a> | <a href="paper/better_station_paper.pdf">The Paper (PDF)</a> | <a href="#math">The Math</a> | <a href="#about">About</a> &nbsp; <span class="new"><span class="blink">NEW!</span> Now with walking-speed variability</span></div>
+<div id="nav"><a href="#top">Map</a> | <a href="#why">Why this matters</a> | <a href="#math">The logic</a> | <a href="#errors">Limitations</a> | <a href="#data">Data</a> | <a href="#refs">References</a> | <a href="#about">About</a></div>
 
 <div class="intro" id="top">
-<p>Welcome! Drop a <b>start</b> and an <b>end</b> anywhere in Boston. This page tries every station you could walk to and ranks the routes by expected door-to-door time. The stations don't move and the trains mostly behave, so the thing that really decides the answer is <b>how fast you walk</b>. Slide the walking speed and watch the winner change.</p>
-<p>Companion GitHub Pages for <i>The Better Station Problem: Revisiting How Pedestrians Choose Between Trains</i> by Brendan M. Unikewicz and Joie C. Wang.</p>
+<p>Welcome! Drop a <b>start</b> and an <b>end</b> anywhere in Boston, or type an address. The map tries every station you could walk to and ranks the routes by expected door-to-door time. The stations don't move and the trains mostly behave, so the thing that really decides the answer is <b>how fast you walk</b>. Slide the walking speed and watch the winner change. Below the map, a write-up explains <a href="#why">why this matters</a>, walks through <a href="#math">the logic</a> step by step with things to try on the map, and sets out <a href="#errors">its limitations</a>.</p>
+<p>By Brendan M. Unikewicz and Joie C. Wang. Tip: press <b>Copy link</b> to share a trip.</p>
 </div>
 
 <table class="layout"><tr>
 <td class="mapcol">
 <div class="bar">
 <div class="seg" id="mode" role="group" aria-label="Pin to place"><button data-m="A" aria-pressed="true">Place start</button><button data-m="B" aria-pressed="false">Place end</button></div>
-<label for="preset">Examples:</label>
-<select id="preset"><option value="">Choose a trip...</option></select>
+<button class="btn" id="clear" type="button">Clear pins</button><button class="btn" id="share" type="button" title="Copy a link to this trip">Copy link</button>
 <label for="basemap">Map:</label>
 <select id="basemap"><option value="osm">Streets (OpenStreetMap)</option><option value="voyager">Streets (CARTO)</option><option value="light">Light (CARTO)</option><option value="none">Lines only</option></select>
 </div>
@@ -146,78 +187,262 @@ hr{border:0;border-top:1px solid #999;margin:8px 0}
 </div>
 <p class="hint" id="tilemsg" hidden>The street map could not load here. It needs internet access, and some previews block it; on a normal web page it will appear. Everything else works without it.</p>
 <p class="hint" id="hint">Click the map, or search an address, to place the start pin, then the end pin. Drag a pin to fine-tune it. Drag the map to pan; scroll or pinch to zoom.</p>
-<div class="legend"><span><i style="background:var(--red)"></i>Red Line</span><span><i style="background:var(--orange)"></i>Orange Line</span><span><i style="background:var(--green)"></i>Green Line</span><span><i class="walk"></i>walking</span></div>
-<p class="disclaimer"><b>Disclaimer:</b> Not all map data may be accurately represented. Station positions come from MBTA data, but the river, bridges and walking paths are simplified, and train service is modelled from assumptions, not live arrivals. The street map is from OpenStreetMap (optionally CARTO) and address search from OpenStreetMap Nominatim; both need an internet connection and are for orientation only. This page is here to show the math and the probabilistic reasoning in the paper, not to catch a train.</p>
+<div class="legend"><span><i style="background:var(--red)"></i>Red Line</span><span><i style="background:var(--orange)"></i>Orange Line</span><span><i style="background:var(--green)"></i>Green Line</span><span><i style="background:#003DA5"></i>Blue Line</span><span><i class="walk"></i>walking</span></div>
+<p class="disclaimer"><b>Disclaimer:</b> Not all map data may be accurately represented. Station positions come from MBTA data, but the river, bridges and walking paths are simplified, and train service is modelled from assumptions, not live arrivals. The street map is from OpenStreetMap (optionally CARTO) and address search from OpenStreetMap Nominatim; both need an internet connection and are for orientation only. This page is here to show the math and the probabilistic reasoning explained below, not to catch a train.</p>
 </td>
 <td aria-live="polite">
 <div class="box"><div class="hd">Your trip</div><div class="bd">
 <div id="result"><p class="empty">Place both pins to see the best route.</p></div>
 <ol class="steps" id="steps"></ol>
 </div></div>
-<div class="box"><div class="hd">Every station worth walking to</div><div class="bd">
+<div class="box" id="altsBox" hidden><div class="hd" id="altsH">Every station worth walking to</div><div class="bd">
 <div class="alts" id="alts"></div>
-<p class="note">Tick = expected time. Grey bar = 10th to 90th percentile. Click a row to draw that route.</p>
+<p class="note">Tick = expected time. Grey bar = 10th to 90th percentile. Click a row to draw that route. The arrow reveals more options, here and on the chart below.</p>
 </div></div>
-<div class="box"><div class="hd">Who should walk farther?</div><div class="bd">
+<div class="box" id="curveBox" hidden><div class="hd">Who should walk farther?</div><div class="bd">
 <div class="curve"><svg id="curve" aria-label="Expected time against walking speed for each route"></svg></div>
-<p class="note">Expected time vs. walking speed for the same routes (colours as above). Dotted line = your speed. Where two curves cross, the answer changes.</p>
+<p class="note">Expected time vs. walking speed for the same routes (colours as above). Dotted line = your speed. Each curve is <i>a</i> + <i>b</i>/<i>v</i> (Eq. 6); where two cross, the answer changes (Eq. 7).</p>
 </div></div>
 <fieldset>
 <legend>Assumptions</legend>
-<div class="ctl"><label for="v">Walking speed</label><output id="vO"></output><input type="range" id="v" min="0.6" max="2.4" step="0.02" value="1.34"></div>
-<div class="note">How the trains are spread out:</div>
+<div class="ctl"><label for="v">Walking speed, <i>v</i></label><output id="vO"></output><input type="range" id="v" min="0.6" max="2.4" step="0.02" value="1.34"></div>
+<div class="presets" id="presets">Walk like: <button type="button" data-v="1.0" title="1.00 m/s">Joie (slow)</button><button type="button" data-v="1.34" title="1.34 m/s, the population average">Average</button><button type="button" data-v="1.8" title="1.80 m/s">Brendan (fast)</button></div>
+<div class="note"><b>Train model, &#x2133;</b> (how the trains are spread out, Eq. 5):</div>
 <div class="seg sm" id="model" role="group" aria-label="Train model" style="margin:4px 0">
-<button data-m="clock" aria-pressed="true">Clockwork</button><button data-m="jitter" aria-pressed="false">Jittered</button><button data-m="random" aria-pressed="false">Randomly placed</button>
+<button data-m="clock" aria-pressed="true">Clockwork &#x2133;<sub>C</sub></button><button data-m="jitter" aria-pressed="false">Jittered &#x2133;<sub>J</sub></button><button data-m="random" aria-pressed="false">Random &#x2133;<sub>R</sub></button>
 </div>
-<div class="ctl" id="sigC" hidden><label for="sig">Lateness per train (std. dev.)</label><output id="sigO"></output><input type="range" id="sig" min="0.25" max="4" step="0.25" value="1.5"></div>
-<div class="ctl"><label for="hR">Red Line headway, trunk</label><output id="hRO"></output><input type="range" id="hR" min="3" max="20" step="0.5" value="6"></div>
-<div class="ctl"><label for="hO">Orange Line headway</label><output id="hOO"></output><input type="range" id="hO" min="3" max="20" step="0.5" value="6"></div>
-<div class="ctl"><label for="hG">Green Line headway, each branch</label><output id="hGO"></output><input type="range" id="hG" min="4" max="24" step="0.5" value="8"></div>
-<div class="ctl"><label for="xf">Transfer, platform to platform</label><output id="xfO"></output><input type="range" id="xf" min="0" max="6" step="0.5" value="2"></div>
-<div class="ctl"><label for="dw">Dwell at each stop</label><output id="dwO"></output><input type="range" id="dw" min="10" max="90" step="5" value="30"></div>
-<div class="ctl"><label for="det">Street detour factor</label><output id="detO"></output><input type="range" id="det" min="1" max="1.6" step="0.05" value="1.15"></div>
-<button class="btn" id="reset" style="margin-top:4px">Reset assumptions</button>
+<div class="ctl" id="sigC" hidden><label for="sig">Lateness per train, &sigma;</label><output id="sigO"></output><input type="range" id="sig" min="0.25" max="4" step="0.25" value="1.5"></div>
+<details class="adv"><summary>More assumptions: headways and timing</summary>
+<div class="ctl"><label for="hR">Red Line headway (trunk), <i>H</i><sub>R</sub></label><output id="hRO"></output><input type="range" id="hR" min="3" max="20" step="0.5" value="6"></div>
+<div class="ctl"><label for="hO">Orange Line headway, <i>H</i><sub>O</sub></label><output id="hOO"></output><input type="range" id="hO" min="3" max="20" step="0.5" value="6"></div>
+<div class="ctl"><label for="hG">Green Line headway (per branch), <i>H</i><sub>G</sub></label><output id="hGO"></output><input type="range" id="hG" min="4" max="24" step="0.5" value="8"></div>
+<div class="ctl"><label for="hB">Blue Line headway, <i>H</i><sub>B</sub></label><output id="hBO"></output><input type="range" id="hB" min="3" max="20" step="0.5" value="5"></div>
+<div class="ctl"><label for="xf">Transfer, platform to platform, <i>t</i><sub>x</sub></label><output id="xfO"></output><input type="range" id="xf" min="0" max="6" step="0.5" value="2"></div>
+<div class="ctl"><label for="dw">Dwell at each stop, &omega;</label><output id="dwO"></output><input type="range" id="dw" min="10" max="90" step="5" value="30"></div>
+<div class="ctl"><label for="det">Street detour factor, &rho;</label><output id="detO"></output><input type="range" id="det" min="1" max="1.6" step="0.05" value="1.15"></div>
+<p class="note">Symbols match <a href="#math">The math</a>. Walking distance is <i>b</i> = &rho; &times; straight-line distance; a station served by <i>m</i> branches has gaps of <i>H</i>/<i>m</i>.</p>
+</details>
+<button class="btn" id="reset" style="margin-top:6px">Reset assumptions</button>
 </fieldset>
 </td>
 </tr></table>
 
-<div class="math" id="math">
-<h2>The math behind the answer</h2>
-<table class="mgrid"><tr>
-<td><h3>It's mostly deterministic</h3><p>Stations don't move and every train on a line covers the same track. For two stations on one line, compare the extra walk to the farther station with the train's time between them, <span class="eq"><i>K</i> = &delta; &minus; (&tau;<sub>2</sub> &minus; &tau;<sub>1</sub>)</span>. If <i>K</i> &ge; 0 the farther station is never worse, for <u>any</u> timetable; otherwise the nearer one is. The loser loses nothing or exactly one train.</p></td>
-<td><h3>So the walker decides</h3><p>Each route's expected time is <span class="eq"><i>a</i> + <i>b</i>/<i>v</i></span>: waiting and riding <i>a</i>, plus <i>b</i> metres of walking at speed <i>v</i>. Two routes swap places at <span class="eq"><i>v</i> = (<i>b</i><sub>2</sub> &minus; <i>b</i><sub>1</sub>)/(<i>a</i><sub>1</sub> &minus; <i>a</i><sub>2</sub>)</span>, where their curves cross on the speed chart. The faster you walk, the longer the walk you should accept.</p></td>
-</tr><tr>
-<td><h3>Your own pace is the wild card</h3><p>Walking speeds vary a lot more than train running times, and a slow day costs more than a fast day saves. If your speed <i>V</i> varies, plan with your harmonic mean speed <span class="eq"><i>v</i><sub>h</sub> = 1/E[1/<i>V</i>]</span>, which is always a bit slower than your average. Unsure of yourself? Lean toward the shorter walk.</p></td>
-<td><h3>Expected wait</h3><p>If you show up at a random moment you're more likely to land in a long gap than a short one, so your average wait is <span class="eq">E[<i>W</i>] = (<i>H</i>/2)(1 + CV&sup2;)</span>. Clockwork trains give <i>H</i>/2. Jitter of &sigma; adds &sigma;&sup2;/<i>H</i>. Randomly placed trains give close to a full headway, <i>H</i>&middot;<i>N</i>/(<i>N</i>+1).</p></td>
-</tr><tr>
-<td><h3>When the trains do matter</h3><p>Where <i>m</i> branches share a platform, trains come <i>m</i> times as often, so the gap is <i>H</i>/<i>m</i>. That is why Government Center (B, C, D and E) beats Haymarket (D and E only) on waiting, and why it gets more attractive the worse the Green Line is running.</p></td>
-<td><h3>The spread</h3><p>The grey bars show the 10th to 90th percentile from 1,500 simulated trips per route, drawing each wait from the chosen train model. Routes with transfers pay two random waits, so their bars are wider.</p></td>
-</tr></table>
+<div class="essay" id="why">
+<h2>Why this matters</h2>
+
+<p>Have you ever had to decide which station to catch a train from, only to end up in a disagreement with someone about which station to choose? It is a classic dilemma,<sup class="fn">a</sup> and it is one the two of us have often. Brendan walks fast. Joie walks slow. Neither of us knows when the next train is coming, so we often choose differently, and we are often both right. Here are two trips we make from MIT.</p>
+
+<p><b>Example 1: 77 Mass Ave to Yamato II.</b> Yamato II, at 545 Boylston Street in Copley Square, is an all-you-can-eat sushi restaurant. Leaving MIT's main entrance at 77 Massachusetts Avenue, we have three sensible options: walk to Kendall/MIT, take the Red Line to Park Street and change to the Green Line; walk across the Harvard Bridge to Hynes and ride the Green Line one stop; or walk the whole way. At Joie's pace (1.0 m/s), the Kendall route is best, at about 32 minutes door to door, narrowly ahead of walking to Hynes. At Brendan's pace (1.8 m/s), walking to Hynes and walking all the way are tied at about 20 minutes, and when the trains are running badly, walking all the way wins outright. Same door, same destination, opposite directions.</p>
+
+<p><b>Example 2: 77 Mass Ave to Maharaja.</b> Maharaja is an Indian restaurant on JFK Street in Harvard Square. Here the argument is Kendall/MIT, which is closer, against Central, which is one stop closer to Harvard. This time we agree: both of us should walk to Kendall. Joie gets there in about 25 minutes against 30 via Central, and Brendan in about 17 against 19. Central only pays off for someone moving at over 3 m/s, which is a run, not a walk. So walking speed does not always change the answer. On a single line, one simple comparison (step 1 below) usually settles it for everyone.</p>
+
+<p>The train half of this problem is very well understood. If trains pass at irregular gaps <i>G</i>, a passenger who turns up at a random moment waits on average E[<i>G</i>&sup2;]/(2E[<i>G</i>]), a result from renewal theory [1] that transit planners call random incidence [2]. Its consequence, that irregular service makes everyone wait longer even when the average gap is unchanged, has shaped decades of work on headway control [3, 5] and on how reliability changes waiting [4]. How passengers choose among several lines at one stop has a mature optimisation theory [6]. Even the question of whether to stand at a stop or start walking toward the next one has been worked out, with the memorable conclusion that the lazy mathematician wins [7].</p>
+
+<p>The pedestrian half has received far less attention. The literature usually starts the clock at the platform, yet the passenger first has to decide <i>which</i> platform, and the walk there is often the largest and least predictable part of a short urban trip. People do not walk at one speed. Measured free walking speeds spread widely around 1.34 m/s [9]; comfortable speed falls with age [10]; whole cities walk at different paces [18]; and the same person walks faster when late, slower in snow, and not at all while stopped at Polcari's for coffee.<sup class="fn">b</sup> Travellers also do not treat all minutes alike: surveys consistently find that time spent walking and waiting feels more costly than time spent riding [8], which is exactly why the station argument gets heated.</p>
+
+<p>Our argument is that once the train side is treated carefully it mostly drops out. Stations do not move, distances can be read off a map, and every train on a line covers the same track. On a single line, the trains' unpredictability decides <b>how long</b> you wait, never <b>where</b> you should wait. What is left is the pedestrian. Two people leaving the same door with the same map can both reason correctly and still disagree, because they walk at different speeds. Ask us how we know. In a complicated transit system, the person walking to the station may be the largest single factor in the decision.</p>
+
+<p>The rest of this page builds that argument one step at a time. Each step ends with a <b>Try it</b> box: something to do on the map above so you can watch the logic work for yourself.</p>
+<p class="fnote"><sup>a</sup> Our most memorable instance was at the corner of Massachusetts Avenue and Vassar Street, in the rain. We took different stations. &nbsp; <sup>b</sup> This is the least realistic assumption on the page.</p>
+</div>
+
+<div class="essay" id="math">
+<h2>The logic, step by step</h2>
+
+<h3>0. The setup</h3>
+<p>A commuter leaves her origin at time zero and walks at speed <i>v</i>. Option <i>j</i> walks a distance <i>b<sub>j</sub></i>, which takes &tau;<sub><i>j</i></sub> = <i>b<sub>j</sub></i>/<i>v</i>, and then boards a train. Across the population we take <i>V</i> ~ N(1.34, 0.37&sup2;) m/s, truncated to [0.6, 2.4], following measured free walking speeds [9]. A study of MIT's own Infinite Corridor found the same 1.34 m/s average [11]. Trains on a line pass a reference point at times &Pi;, with average gap (headway) <i>H</i>, and leave station <i>s</i> a fixed running time &theta;(<i>s</i>) later. A commuter who reaches a platform at time <i>x</i> boards the first train leaving at or after <i>x</i>, which we write &psi;<sub>&Pi;</sub>(<i>x</i>). The only property of &psi; we need is that it never decreases: arriving later never gets you an earlier train. The commuter knows nothing about where the trains are,<sup class="fn">c</sup> so train times are stationary and independent of her.</p>
+<p>Three train models share the same average headway. <b>Clockwork</b> (&#x2133;<sub>C</sub>) trains come exactly every <i>H</i> minutes, with an unknown phase.<sup class="fn">d</sup> <b>Jittered</b> (&#x2133;<sub>J</sub>) trains are each late or early by an independent N(0, &sigma;&sup2;). <b>Randomly placed</b> (&#x2133;<sub>R</sub>) means the line's <i>N</i> trains are scattered uniformly around a round trip of length <i>NH</i>, roughly the Red Line after a disabled train. These are the three buttons under "Train model" on the map.</p>
+
+<h3>1. Two stations on one line: one number settles it</h3>
+<p>Take two stations on one line: <i>S</i><sub>1</sub>, and <i>S</i><sub>2</sub> farther toward the destination, with train time &delta; = &theta;(<i>S</i><sub>2</sub>) &minus; &theta;(<i>S</i><sub>1</sub>) between them. Both options end on the same ride. The farther station's head start, over the train the walker would have caught at <i>S</i><sub>1</sub>, is</p>
+<div class="eqn" id="eq1"><math display="block"><mi>K</mi><mo>=</mo><mi>&#x3B4;</mi><mo>&#x2212;</mo><mo stretchy="false">(</mo><msub><mi>&#x3C4;</mi><mn>2</mn></msub><mo>&#x2212;</mo><msub><mi>&#x3C4;</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>.</mo></math><span class="eqno">(1)</span></div>
+<p>Writing <i>x</i> = &tau;<sub>1</sub> &minus; &theta;(<i>S</i><sub>1</sub>) for the earliest train still catchable at <i>S</i><sub>1</sub>, the two arrival times differ by</p>
+<div class="eqn" id="eq2"><math display="block"><msub><mi>T</mi><mn>2</mn></msub><mo>&#x2212;</mo><msub><mi>T</mi><mn>1</mn></msub><mo>=</mo><msub><mi>&#x3C8;</mi><mi>&#x3A0;</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo>&#x2212;</mo><mi>K</mi><mo stretchy="false">)</mo><mo>&#x2212;</mo><msub><mi>&#x3C8;</mi><mi>&#x3A0;</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mspace width="1em"/><mrow><mo>{</mo><mtable columnalign="left"><mtr><mtd><mo>&#x2264;</mo><mn>0</mn><mo>,</mo></mtd><mtd><mi>K</mi><mo>&#x2265;</mo><mn>0</mn><mo>,</mo></mtd></mtr><mtr><mtd><mo>&#x2265;</mo><mn>0</mn><mo>,</mo></mtd><mtd><mi>K</mi><mo>&#x2264;</mo><mn>0</mn><mo>.</mo></mtd></mtr></mtable></mrow></math><span class="eqno">(2)</span></div>
+<p>The sign follows only from the fact that &psi; never decreases. That is why Eq. 2 holds for <i>every</i> possible timetable and on every single trip, not just on average. If you reach the farther station before the train you could have caught at the nearer one, you will be on that train or an earlier one. Expected time, chance of winning and worst case all pick the same station. The timetable, the headway and the reliability of the trains never enter. If you are the same distance from two stations, <i>K</i> = &delta; &gt; 0 and you should walk toward your destination. Otherwise the farther station wins exactly when</p>
+<div class="eqn" id="eq3"><math display="block"><mi>v</mi><mo>&#x2265;</mo><msup><mi>v</mi><mo>*</mo></msup><mo>=</mo><mfrac><mrow><msub><mi>b</mi><mn>2</mn></msub><mo>&#x2212;</mo><msub><mi>b</mi><mn>1</mn></msub></mrow><mi>&#x3B4;</mi></mfrac><mo>,</mo></math><span class="eqno">(3)</span></div>
+<p>a question about walking speed alone. With clockwork trains, both arrival times sit on the same lattice of train times. So the loser of the argument loses either nothing or exactly one headway, and a window of length |<i>K</i>| placed uniformly against that lattice contains a train with probability</p>
+<div class="eqn" id="eq4"><math display="block"><mi>&#x2119;</mi><mo stretchy="false">(</mo><mtext>loser waits one more headway</mtext><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mo stretchy="false">|</mo><mi>K</mi><mo stretchy="false">|</mo></mrow><mi>H</mi></mfrac><mo>,</mo><mspace width="1em"/><mo stretchy="false">|</mo><mi>K</mi><mo stretchy="false">|</mo><mo>&lt;</mo><mi>H</mi><mo>.</mo></math><span class="eqno">(4)</span></div>
+<p>For MIT to Harvard, Kendall is 745 m away, Central 1,107 m, and the train takes &delta; = 2.34 min between them, so <i>v</i>* = 362 m / 2.34 min = 2.58 m/s. That is not a walk but a run; fewer than one pedestrian in a thousand moves that fast. For a typical walker <i>K</i> = &minus;2.16 min, so with a train every 6 minutes both friends ride the same train 64% of the time, and on the other 36% the one who chose Central watches it leave.</p>
+<div class="try"><b>Try it.</b> Put <b>A</b> on 77 Massachusetts Ave and <b>B</b> on Harvard Square. Kendall wins. Now drag the walking speed <i>v</i> all the way up: Central never takes over, because <i>v</i>* = 2.58 m/s is off the end of the slider. Then switch the train model between Clockwork and Random. The expected times go up, but the order of Kendall and Central never changes. That is Eq. 2.</div>
+
+<h3>2. How long you wait</h3>
+<p>A random arrival is more likely to land in a long gap than a short one, simply because long gaps take up more of the clock. This inspection paradox is why it always feels as if you just missed the train. Weighting each gap by its length gives the classical renewal result [1, 2]:</p>
+<div class="eqn" id="eq5"><math display="block"><mi>&#x1D53C;</mi><mo stretchy="false">[</mo><mi>W</mi><mo stretchy="false">]</mo><mo>=</mo><mfrac><mrow><mi>&#x1D53C;</mi><mo stretchy="false">[</mo><msup><mi>G</mi><mn>2</mn></msup><mo stretchy="false">]</mo></mrow><mrow><mn>2</mn><mi>&#x1D53C;</mi><mo stretchy="false">[</mo><mi>G</mi><mo stretchy="false">]</mo></mrow></mfrac><mo>=</mo><mfrac><mi>H</mi><mn>2</mn></mfrac><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msubsup><mtext>CV</mtext><mi>G</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left"><mtr><mtd><mi>H</mi><mo>/</mo><mn>2</mn><mo>,</mo></mtd><mtd><msub><mi>&#x2133;</mi><mi>C</mi></msub></mtd></mtr><mtr><mtd><mi>H</mi><mo>/</mo><mn>2</mn><mo>+</mo><msup><mi>&#x3C3;</mi><mn>2</mn></msup><mo>/</mo><mi>H</mi><mo>,</mo></mtd><mtd><msub><mi>&#x2133;</mi><mi>J</mi></msub></mtd></mtr><mtr><mtd><mi>H</mi><mi>N</mi><mo>/</mo><mo stretchy="false">(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>,</mo></mtd><mtd><msub><mi>&#x2133;</mi><mi>R</mi></msub></mtd></mtr></mtable></mrow></math><span class="eqno">(5)</span></div>
+<p>The jittered case uses the fact that a gap <i>H</i> + &epsilon;<sub><i>k</i>+1</sub> &minus; &epsilon;<sub><i>k</i></sub> has variance 2&sigma;&sup2;. The random case uses the fact that each gap is the round-trip time multiplied by a Beta(1, <i>N</i>&minus;1) variable. For <i>H</i> = 6 min, &sigma; = 1.5 min and <i>N</i> = 12, the three averages are 3.0, 3.4 and 5.5 min: randomly placed trains nearly double the wait. A station served by <i>m</i> branches sees gaps of <i>H</i>/<i>m</i>. None of this reorders the trains, so Eq. 2 still holds trip by trip: bad service changes <i>how much</i> the right station wins by, never <i>which</i> station is right.</p>
+<div class="try"><b>Try it.</b> Pick any trip and look at a train step under "Your trip". Its expected wait is written out with the formula from Eq. 5 and the numbers plugged in. Switch between Clockwork, Jittered and Random and watch the wait change. Then open "More assumptions" and move a headway slider to see <i>H</i>/2 move with it.</div>
+
+<h3>3. Who should walk farther</h3>
+<p>Across different lines, or against walking the whole way, Eq. 2 no longer compares the options directly, but averages still behave well. The trains know nothing about the walker, so the wait she meets at her first platform, and at every transfer, has the same distribution whenever she arrives. Her expected trip time therefore splits into a part that depends on speed and a part that does not:</p>
+<div class="eqn" id="eq6"><math display="block"><mi>&#x1D53C;</mi><mo stretchy="false">[</mo><msub><mi>T</mi><mi>j</mi></msub><mo>&#x2223;</mo><mi>V</mi><mo>=</mo><mi>v</mi><mo stretchy="false">]</mo><mo>=</mo><msub><mi>a</mi><mi>j</mi></msub><mo>+</mo><mfrac><msub><mi>b</mi><mi>j</mi></msub><mi>v</mi></mfrac><mo>,</mo></math><span class="eqno">(6)</span></div>
+<p>where <i>a<sub>j</sub></i> collects waiting, riding, transfers and the final walk. Write this in terms of pace, <i>u</i> = 1/<i>v</i>, and each option becomes a straight line <i>a<sub>j</sub></i> + <i>b<sub>j</sub>u</i>. The lowest of a family of lines has a slope that falls as <i>u</i> grows. So as walking speed rises, the best option can only switch toward longer walks, and two options with <i>b<sub>i</sub></i> &lt; <i>b<sub>j</sub></i> swap places exactly once, at</p>
+<div class="eqn" id="eq7"><math display="block"><msub><mi>v</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>b</mi><mi>j</mi></msub><mo>&#x2212;</mo><msub><mi>b</mi><mi>i</mi></msub></mrow><mrow><msub><mi>a</mi><mi>i</mi></msub><mo>&#x2212;</mo><msub><mi>a</mi><mi>j</mi></msub></mrow></mfrac><mo>.</mo></math><span class="eqno">(7)</span></div>
+<p>Faster walkers should walk farther. Walking the whole way (<i>a</i> = 0) is best exactly for walkers faster than every crossing speed it takes part in.</p>
+<div class="try"><b>Try it.</b> The "Who should walk farther?" chart next to the map plots Eq. 6 for every option shown, and the dotted line is your speed. Put <b>A</b> on 77 Massachusetts Ave and <b>B</b> on Copley Square. The best route walks across the Harvard Bridge to Hynes and rides one stop; the Kendall route through downtown only wins for very slow walkers. Slide <i>v</i> down to 0.8 m/s and the Kendall route takes over; slide it up past about 2 m/s and walking the whole way does. Each time, the curves cross on the chart and the result panel reports the crossing speed from Eq. 7. Press "Show more options" to add more curves to the chart.</div>
+
+<h3>4. Your own pace</h3>
+<p>Walking speed is the one input that is genuinely uncertain, and it enters the problem exactly as train running-time noise does. With a random speed <i>V</i>, and a running time &delta; + &eta; that varies from train to train, the farther station's head start becomes random. For clockwork trains it wins a trip with probability</p>
+<div class="eqn" id="eq8"><math display="block"><mi>&#x2119;</mi><mo stretchy="false">(</mo><msub><mi>T</mi><mn>2</mn></msub><mo>&lt;</mo><msub><mi>T</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>&#x1D53C;</mi><mo stretchy="false">[</mo><mo>min</mo><mo stretchy="false">(</mo><msup><mover><mi>K</mi><mo>~</mo></mover><mo>+</mo></msup><mo>,</mo><mi>H</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></mrow><mi>H</mi></mfrac><mo>,</mo><mspace width="1em"/><mover><mi>K</mi><mo>~</mo></mover><mo>=</mo><mi>&#x3B4;</mi><mo>+</mo><mi>&#x3B7;</mi><mo>&#x2212;</mo><mfrac><mrow><msub><mi>b</mi><mn>2</mn></msub><mo>&#x2212;</mo><msub><mi>b</mi><mn>1</mn></msub></mrow><mi>V</mi></mfrac><mo>.</mo></math><span class="eqno">(8)</span></div>
+<p>This follows because <i>S</i><sub>2</sub> can win only by catching the last train to leave <i>S</i><sub>1</sub> before the walker gets there. That train left a Uniform(0, <i>H</i>) time earlier, and it is still catchable exactly when that time is less than <i>K&#771;</i>. A noisy running time helps the farther station only through late trains, so its extra wins are small while each loss still costs a full headway. Across our example trips, differences in walking speed between people vary trip times by up to 8.5 min, against one to two minutes for the trains under normal service.</p>
+<p>The uncertain walker should also <i>choose</i> differently. Averaging Eq. 6 over her own speed gives <i>a<sub>j</sub></i> + <i>b<sub>j</sub></i>E[1/<i>V</i>], so the speed that matters for planning is her harmonic mean speed. Because 1/<i>v</i> is convex, Jensen's inequality [17] says it is never faster than her average:</p>
+<div class="eqn" id="eq9"><math display="block"><msub><mi>v</mi><mi>h</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mi>&#x1D53C;</mi><mo stretchy="false">[</mo><mn>1</mn><mo>/</mo><mi>V</mi><mo stretchy="false">]</mo></mrow></mfrac><mo>&#x2264;</mo><mi>&#x1D53C;</mi><mo stretchy="false">[</mo><mi>V</mi><mo stretchy="false">]</mo><mo>,</mo><mspace width="1em"/><msub><mi>v</mi><mi>h</mi></msub><mo>&#x2248;</mo><mi>&#x1D53C;</mi><mo stretchy="false">[</mo><mi>V</mi><mo stretchy="false">]</mo><mo stretchy="false">(</mo><mn>1</mn><mo>&#x2212;</mo><msubsup><mtext>CV</mtext><mi>V</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo><mo>.</mo></math><span class="eqno">(9)</span></div>
+<p>A slow day costs more time than a fast day saves. By Eq. 7, then, uncertainty about your own pace pushes you toward the shorter walk. Across the whole population the harmonic mean speed is 1.27 m/s, against an average of 1.36 m/s.</p>
+<div class="try"><b>Try it.</b> Find a trip where two options are close, and note the crossing speed the result panel reports. If your normal pace is just above it, but some days you're slower, set <i>v</i> a little below your average before you decide. That is Eq. 9 in practice.</div>
+
+<h3>5. When the trains do matter</h3>
+<p>The trains take part of the decision back in three places. The first is <b>noisy running times</b>, covered by Eq. 8. The second is <b>stations where lines meet</b>. Suppose the farther station <i>S</i><sub>2</sub> is also served by a second service every <i>H</i><sub>2</sub> minutes, while the shared service runs every <i>H</i><sub>1</sub>; then <i>S</i><sub>2</sub> can win by catching that second service. With clockwork trains and &kappa; = &minus;<i>K</i> &ge; 0, the <i>S</i><sub>1</sub> rider's wait is Uniform(0, <i>H</i><sub>1</sub>) and the second service's next departure an independent Uniform(0, <i>H</i><sub>2</sub>). Integrating over the region where the second service leaves first gives</p>
+<div class="eqn" id="eq10"><math display="block"><mi>&#x2119;</mi><mo stretchy="false">(</mo><msub><mi>T</mi><mn>2</mn></msub><mo>&lt;</mo><msub><mi>T</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mfrac><msup><mrow><mo stretchy="false">(</mo><msub><mi>H</mi><mn>1</mn></msub><mo>&#x2212;</mo><mi>&#x3BA;</mi><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msub><mi>H</mi><mn>1</mn></msub><msub><mi>H</mi><mn>2</mn></msub></mrow></mfrac><mo>,</mo><mspace width="1em"/><mn>0</mn><mo>&#x2264;</mo><mi>&#x3BA;</mi><mo>&#x2264;</mo><msub><mi>H</mi><mn>1</mn></msub><mo>&#x2264;</mo><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><mi>&#x3BA;</mi><mo>,</mo></math><span class="eqno">(10)</span></div>
+<p>a premium that grows for faster walkers (smaller &kappa;) and for worse service. The third is <b>full trains</b>. If crowding builds toward the destination, a full train can leave the downstream walker on the platform while the upstream walker is already aboard. It is the one case in which it pays to walk <i>away</i> from where you are going.<sup class="fn">e</sup></p>
+<p>The Green Line downtown is the textbook case of the second. It is four branches sharing one tunnel, and the B and C trains turn back at Government Center. So from the North End, Government Center sees about twice as many westbound trains as Haymarket, but is 275 m farther away. Under clockwork service Haymarket wins on average for most walkers, but Eq. 10 still gives Government Center 16% of a typical walker's trips. When trains are randomly placed, Government Center's pooled branches cover each other's gaps. With the hand-traced walking routes in Table 1, that makes it the better bet for 58% of walkers. If you, the reader, are wondering, "why would you ever take North Station to downtown Boston from Polcari's?"&hellip; <i>thank you, that is the sentiment I feel every time it is recommended to me.</i></p>
+<div class="try"><b>Try it.</b> Put <b>A</b> on Polcari's Coffee (105 Salem St, North End) and <b>B</b> on Copley Square. With Clockwork trains, Haymarket wins by about 1.6 minutes. Switch to Random and the gap shrinks to under a minute. Then open "More assumptions" and raise the Green Line headway <i>H</i><sub>G</sub> to 12 minutes: Government Center takes over. The worse the service, the more the busier station is worth the walk. (The map uses straight-line walks times &rho;, so its numbers differ a little from the traced-route numbers quoted above.)</div>
+<p class="fnote"><sup>c</sup> A condition the authors can reproduce on demand by watching a countdown sign read "Arriving" for several minutes. &nbsp; <sup>d</sup> To our knowledge, a purely theoretical construct in Boston; included for completeness and for morale. &nbsp; <sup>e</sup> Readers who have tried to board an inbound Red Line train at Central at 8:40 a.m. will need no proof.</p>
+</div>
+
+<div class="essay" id="errors">
+<h2>Limitations</h2>
+<div class="limits">
+<p>This is a simple model, and the numbers on this page illustrate the logic rather than predict your commute. The main simplifications:</p>
+<ul class="tight">
+<li><b>Train arrivals are modelled, not measured.</b> Headways are assumed values (Table 2), the three train models are idealised cases, and the walker is assumed not to look at a countdown sign or app before choosing [7].</li>
+<li><b>Walking paths are mostly straight lines.</b> The map uses straight-line distance times a detour factor &rho;, sending river crossings over the nearest walkable bridge. Real street routes, crossings and the walk from a station entrance down to the platform all differ.</li>
+<li><b>Running times are calibrated, not timetabled.</b> One accelerate-cruise-brake model per line, tuned to published average speeds and end-to-end times.</li>
+<li><b>The network covers the Red, Orange, Green and Blue Lines only.</b></li>
+</ul>
+<p>Other assumptions could reasonably be made, and the model is open to anyone who wants to improve it. What this work hopes to offer is the problem itself, seen in a new light, as a question about the pedestrian rather than the train.</p>
+</div>
+</div>
+
+<div class="essay" id="data">
+<h2>Data: distances and running times</h2>
+<p>Station coordinates come from the MBTA's GTFS stop file [14], scaled by 2&ndash;5% to match published line lengths [12]. A train covers a segment of length <i>d</i> in <i>t</i>(<i>d</i>) = <i>d</i>/<i>v<sub>c</sub></i> + <i>v<sub>c</sub></i>/&alpha; + &omega; (or 2&radic;(<i>d</i>/&alpha;) + &omega; for short segments). Here &alpha; = 1 m/s&sup2; is the acceleration and &omega; = 30 s the dwell. The cruise speed <i>v<sub>c</sub></i> is chosen to match average speeds of 22.05 mph on the Red Line, 20.40 mph on the Orange Line [16] and 9.8 mph in the Green Line central subway [15]. The Blue Line is calibrated to its roughly 20-minute end-to-end time [20], with trains every 4&ndash;5 minutes at peak [19].</p>
+<details open><summary>Table 1. Walking distances in the examples</summary>
+<div class="data-wrap"><table class="data">
+<caption>Table 1. Walking legs in the examples, traced by hand along the street network. The detour ratio is street length over straight-line length; the map instead uses a single detour factor &rho; (default 1.15). Times at 1.34 m/s (typical), 0.97 m/s (slow) and 1.71 m/s (fast), one standard deviation either side.</caption>
+<thead><tr><th>From</th><th>To</th><th>Straight line (m)</th><th>Detour ratio</th><th>Street route <i>b</i> (m)</th><th>Typical (min)</th><th>Slow (min)</th><th>Fast (min)</th></tr></thead>
+<tbody>
+<tr><td>77 Mass. Ave</td><td>Kendall/MIT</td><td>709</td><td>1.05</td><td>745</td><td>9.3</td><td>12.8</td><td>7.3</td></tr>
+<tr><td>77 Mass. Ave</td><td>Central</td><td>1105</td><td>1.00</td><td>1107</td><td>13.8</td><td>19.0</td><td>10.8</td></tr>
+<tr><td>77 Mass. Ave</td><td>Hynes</td><td>1329</td><td>1.00</td><td>1332</td><td>16.6</td><td>22.9</td><td>13.0</td></tr>
+<tr><td>77 Mass. Ave</td><td>Copley (on foot)</td><td>1664</td><td>1.35</td><td>2253</td><td>28.0</td><td>38.7</td><td>22.0</td></tr>
+<tr><td>Polcari's</td><td>Haymarket</td><td>220</td><td>1.20</td><td>264</td><td>3.3</td><td>4.5</td><td>2.6</td></tr>
+<tr><td>Polcari's</td><td>North Station</td><td>503</td><td>1.05</td><td>526</td><td>6.5</td><td>9.0</td><td>5.1</td></tr>
+<tr><td>Polcari's</td><td>Gov. Center</td><td>523</td><td>1.03</td><td>539</td><td>6.7</td><td>9.3</td><td>5.3</td></tr>
+<tr><td>Back Bay station</td><td>Copley Place</td><td>319</td><td>1.00</td><td>319</td><td>4.0</td><td>5.5</td><td>3.1</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details><summary>Table 2. Line parameters</summary>
+<div class="data-wrap"><table class="data">
+<caption>Table 2. Line parameters. <i>H</i> is the assumed peak headway per service [12, 13]. <i>N</i> implied is the round-trip time (with 5 min layovers) divided by <i>H</i>. *Green Line central-subway speed [15]; surface running times are rough. &dagger;All Green branches together [13].</caption>
+<thead><tr><th>Line</th><th>Stations</th><th>Miles</th><th>Avg. mph</th><th><i>v<sub>c</sub></i> mph</th><th><i>H</i> (min)</th><th><i>N</i> implied</th><th><i>N</i> published</th></tr></thead>
+<tbody>
+<tr><td>Red (Ashmont)</td><td>17</td><td>11.53</td><td>22.05</td><td>36.3</td><td>6</td><td>12</td><td>20</td></tr>
+<tr><td>Red (Braintree)</td><td>18</td><td>17.50</td><td>22.05</td><td>29.7</td><td>6</td><td>18</td><td></td></tr>
+<tr><td>Orange</td><td>20</td><td>11.08</td><td>20.40</td><td>37.4</td><td>6</td><td>13</td><td></td></tr>
+<tr><td>Green B</td><td>23</td><td>6.41</td><td>9.8*</td><td>13.4</td><td>8</td><td>12</td><td>45&ndash;62&dagger;</td></tr>
+<tr><td>Green C</td><td>20</td><td>5.17</td><td>9.8*</td><td>13.4</td><td>8</td><td>10</td><td></td></tr>
+<tr><td>Green D</td><td>25</td><td>14.26</td><td>9.8*</td><td>13.4</td><td>8</td><td>21</td><td></td></tr>
+<tr><td>Green E</td><td>25</td><td>8.53</td><td>9.8*</td><td>13.4</td><td>8</td><td>14</td><td></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details><summary>Table 3. Red Line segments</summary>
+<div class="data-wrap"><table class="data">
+<caption>Table 3. Red Line segments from Alewife southward. Times include a 30 s dwell. The trunk ends at JFK/UMass, followed by the Ashmont branch; the Braintree branch is listed separately.</caption>
+<thead><tr><th>Segment</th><th>mi</th><th>m</th><th>Cum. mi</th><th><i>t</i>(<i>d</i>) (min)</th><th>Cum. (min)</th></tr></thead>
+<tbody>
+<tr><td>Alewife &ndash; Davis</td><td>1.03</td><td>1,650</td><td>1.03</td><td>2.47</td><td>2.5</td></tr>
+<tr><td>Davis &ndash; Porter</td><td>0.61</td><td>981</td><td>1.64</td><td>1.78</td><td>4.2</td></tr>
+<tr><td>Porter &ndash; Harvard</td><td>1.07</td><td>1,722</td><td>2.71</td><td>2.54</td><td>6.8</td></tr>
+<tr><td>Harvard &ndash; Central</td><td>0.97</td><td>1,568</td><td>3.68</td><td>2.38</td><td>9.2</td></tr>
+<tr><td>Central &ndash; Kendall/MIT</td><td>0.95</td><td>1,531</td><td>4.63</td><td>2.34</td><td>11.5</td></tr>
+<tr><td>Kendall/MIT &ndash; Charles/MGH</td><td>0.82</td><td>1,325</td><td>5.45</td><td>2.13</td><td>13.6</td></tr>
+<tr><td>Charles/MGH &ndash; Park Street</td><td>0.55</td><td>884</td><td>6.00</td><td>1.68</td><td>15.3</td></tr>
+<tr><td>Park Street &ndash; Downtown Crossing</td><td>0.13</td><td>211</td><td>6.13</td><td>0.98</td><td>16.3</td></tr>
+<tr><td>Downtown Crossing &ndash; South Station</td><td>0.35</td><td>562</td><td>6.48</td><td>1.35</td><td>17.6</td></tr>
+<tr><td>South Station &ndash; Broadway</td><td>0.69</td><td>1,115</td><td>7.18</td><td>1.92</td><td>19.6</td></tr>
+<tr><td>Broadway &ndash; Andrew</td><td>0.89</td><td>1,429</td><td>8.06</td><td>2.24</td><td>21.8</td></tr>
+<tr><td>Andrew &ndash; JFK/UMass</td><td>0.73</td><td>1,173</td><td>8.79</td><td>1.97</td><td>23.8</td></tr>
+<tr class="sep"><td colspan="6"></td></tr>
+<tr><td>JFK/UMass &ndash; Savin Hill</td><td>0.67</td><td>1,079</td><td>9.46</td><td>1.88</td><td>25.7</td></tr>
+<tr><td>Savin Hill &ndash; Fields Corner</td><td>0.91</td><td>1,464</td><td>10.37</td><td>2.27</td><td>27.9</td></tr>
+<tr><td>Fields Corner &ndash; Shawmut</td><td>0.54</td><td>869</td><td>10.91</td><td>1.66</td><td>29.6</td></tr>
+<tr><td>Shawmut &ndash; Ashmont</td><td>0.62</td><td>1,000</td><td>11.53</td><td>1.80</td><td>31.4</td></tr>
+<tr class="sep"><td colspan="6"><i>Braintree branch (cumulative from JFK/UMass)</i></td></tr>
+<tr><td>JFK/UMass &ndash; North Quincy</td><td>3.45</td><td>5,548</td><td>3.45</td><td>6.47</td><td>6.5</td></tr>
+<tr><td>North Quincy &ndash; Wollaston</td><td>0.79</td><td>1,273</td><td>4.24</td><td>2.08</td><td>8.5</td></tr>
+<tr><td>Wollaston &ndash; Quincy Center</td><td>1.31</td><td>2,107</td><td>5.55</td><td>2.93</td><td>11.5</td></tr>
+<tr><td>Quincy Center &ndash; Quincy Adams</td><td>1.31</td><td>2,115</td><td>6.86</td><td>2.94</td><td>14.4</td></tr>
+<tr><td>Quincy Adams &ndash; Braintree</td><td>1.84</td><td>2,969</td><td>8.71</td><td>3.82</td><td>18.2</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details><summary>Table 4. Blue Line</summary>
+<div class="data-wrap"><table class="data">
+<caption>Table 4. Blue Line as modelled. Length is the sum of station-to-station distances. Default headways (min) are the slider defaults.</caption>
+<thead><tr><th>Service</th><th>Stations</th><th>Miles</th><th>Metres</th><th>End to end (min)</th><th>Default headway</th><th>Running time</th></tr></thead>
+<tbody>
+<tr><td>Blue Line</td><td>12</td><td>6.10</td><td>9,810</td><td>20.0</td><td>H<sub>B</sub> = 5</td><td>rail model, calibrated to 20 min end to end [19, 20]</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<p class="note">Tables 1&ndash;3 are regenerated by <code>analysis/run_all.py</code> and Table 4 by <code>site/extra_lines.py</code> in the GitHub repository.</p>
+</div>
+
+<div class="essay" id="refs">
+<h2>References</h2>
+<ol class="refs">
+<li>D. R. Cox, <i>Renewal Theory</i>. Methuen, London, 1962.</li>
+<li>R. C. Larson and A. R. Odoni, <i>Urban Operations Research</i>. Prentice-Hall, 1981 (random incidence).</li>
+<li>E. E. Osuna and G. F. Newell, Control strategies for an idealized public transportation system. <i>Transportation Science</i> 6(1):52&ndash;72, 1972.</li>
+<li>L. A. Bowman and M. A. Turnquist, Service frequency, schedule reliability and passenger wait times at transit stops. <i>Transportation Research Part A</i> 15(6):465&ndash;471, 1981.</li>
+<li>G. F. Newell and R. B. Potts, Maintaining a bus schedule. <i>Proc. 2nd Australian Road Research Board Conference</i> 2:388&ndash;393, 1964.</li>
+<li>H. Spiess and M. Florian, Optimal strategies: a new assignment model for transit networks. <i>Transportation Research Part B</i> 23(2):83&ndash;102, 1989.</li>
+<li>J. G. Chen, S. D. Kominers and R. W. Sinnott, Walk versus wait: the lazy mathematician wins. arXiv:0801.0297, 2008.</li>
+<li>M. Wardman, Public transport values of time. <i>Transport Policy</i> 11(4):363&ndash;377, 2004.</li>
+<li>W. Daamen and S. P. Hoogendoorn, Free speed distributions for pedestrian traffic. <i>Transportation Research Board Annual Meeting</i>, 2006.</li>
+<li>R. W. Bohannon, Comfortable and maximum walking speed of adults aged 20&ndash;79 years. <i>Age and Ageing</i> 26(1):15&ndash;19, 1997.</li>
+<li>S. Seer, N. Br&auml;ndle and C. Ratti, Kinects and human kinetics: a new approach for studying crowd behavior. arXiv:1210.2838, 2012.</li>
+<li>Red Line (MBTA). <i>Wikipedia</i>, accessed November 2026.</li>
+<li>Green Line (MBTA). <i>Wikipedia</i>, accessed November 2026.</li>
+<li>Massachusetts Bay Transportation Authority, GTFS static feed, stops file (2023 export).</li>
+<li>TransitMatters, A year of shutdowns: was it worth it? TransitMatters Labs, 2025.</li>
+<li>On the right track: what the data reveals about Phil Eng's tenure thus far as General Manager of the MBTA. <i>Brown Political Review</i>, 2025.</li>
+<li>J. L. W. V. Jensen, Sur les fonctions convexes et les in&eacute;galit&eacute;s entre les valeurs moyennes. <i>Acta Mathematica</i> 30:175&ndash;193, 1906.</li>
+<li>R. V. Levine and A. Norenzayan, The pace of life in 31 countries. <i>Journal of Cross-Cultural Psychology</i> 30(2):178&ndash;205, 1999.</li>
+<li>Massachusetts Bay Transportation Authority, rapid transit map with subway service summary (Blue Line weekday peak trains every 4&ndash;5 min), 2024.</li>
+<li>Blue Line (MBTA). <i>Wikipedia</i>, accessed November 2026 (end-to-end travel time under 20 minutes).</li>
+</ol>
 </div>
 
 <div class="foot" id="about">
 <table><tr>
-<td><p><b>How it works.</b> Every option is a walk to some station, waits and rides on the Red, Orange or Green Line with 30-second dwells and transfers, and a walk to the end. Stations served by several branches (Government Center, Copley, the Red Line trunk) get proportionally shorter waits.</p></td>
-<td><p><b>Walking.</b> Distances are straight lines times the street detour factor. Walks that would cross the Charles River are sent over the nearest walkable bridge. Real street routes differ; the river and bridges are approximate.</p></td>
-<td><p><b>Data.</b> Station locations from the MBTA GTFS stop file; line speeds calibrated to published averages (Red 22.05 mph, Orange 20.40 mph, Green central subway 9.8 mph). Headways are adjustable assumptions, not live service.</p></td>
+<td><p><b>How the map works.</b> Every option is a walk to some station, waits and rides on the Red, Orange, Green or Blue Line with dwells and transfers, and a walk to the end. The top three are shown; the arrow reveals the rest. Expected waits follow Eq. 5, and stations served by several branches (Government Center, Copley, the Red Line trunk) get proportionally shorter waits. The spread comes from 1,500 simulated trips per route.</p></td>
+<td><p><b>Walking.</b> On the map, walking distances are straight lines times the street detour factor &rho;. Walks that would cross the Charles River go over the nearest walkable bridge. Real street routes differ.</p></td>
+<td><p><b>Thanks.</b> We thank the MBTA for ample opportunity to collect data while standing on platforms, and our friends, who were wrong. The authors thank each other for being right on alternating trips.</p></td>
 </tr></table>
 <hr>
-<p style="text-align:center">&copy; 2026 Brendan M. Unikewicz &amp; Joie C. Wang &middot; <a href="paper/better_station_paper.pdf">Read the paper</a> &middot; Last updated November 30, 2026</p>
+<p style="text-align:center">&copy; 2026 Brendan M. Unikewicz &amp; Joie C. Wang &middot; Unofficial; not affiliated with the MBTA &middot; Last updated November 30, 2026</p>
 <div class="badges"><span class="badge"><b>BEST VIEWED</b><i>1024&times;768</i></span> <span class="badge"><b>MADE WITH</b><i>MONTE CARLO</i></span> <span class="badge"><b>UNOFFICIAL</b><i>NOT THE MBTA</i></span></div>
 </div>
 </div>
 <script>{
-const D = {"stations":{"Alewife":[42.39583,-71.141287],"Allston Street":[42.348701,-71.137955],"Amory Street":[42.350992,-71.114748],"Andrew":[42.330154,-71.057655],"Arlington":[42.351902,-71.070893],"Ashmont":[42.28452,-71.063777],"Assembly":[42.392811,-71.077257],"Babcock Street":[42.351616,-71.119924],"Back Bay":[42.34735,-71.075727],"Back of the Hill":[42.330139,-71.111313],"Ball Square":[42.399889,-71.111003],"Beaconsfield":[42.335765,-71.140455],"Blandford Street":[42.349293,-71.100258],"Boston College":[42.340081,-71.166769],"Boston University Central":[42.350082,-71.106865],"Boston University East":[42.349735,-71.103889],"Boylston":[42.35302,-71.06459],"Braintree":[42.207854,-71.001138],"Brandon Hall":[42.340023,-71.129082],"Brigham Circle":[42.334229,-71.104609],"Broadway":[42.342622,-71.056967],"Brookline Hills":[42.331316,-71.126683],"Brookline Village":[42.332608,-71.116857],"Central":[42.365486,-71.103802],"Charles/MGH":[42.361166,-71.070628],"Chestnut Hill":[42.326753,-71.164699],"Chestnut Hill Avenue":[42.338169,-71.15316],"Chinatown":[42.352547,-71.062752],"Chiswick Road":[42.340805,-71.150711],"Cleveland Circle":[42.336142,-71.149326],"Community College":[42.373622,-71.069533],"Coolidge Corner":[42.342116,-71.121263],"Copley":[42.349974,-71.077447],"Davis":[42.39674,-71.121815],"Dean Road":[42.337807,-71.141853],"Downtown Crossing":[42.355518,-71.060225],"East Somerville":[42.379467,-71.086625],"Eliot":[42.319045,-71.216684],"Englewood Avenue":[42.336971,-71.14566],"Fairbanks Street":[42.339725,-71.131073],"Fenway":[42.345403,-71.104213],"Fenwood Road":[42.333706,-71.105728],"Fields Corner":[42.300093,-71.061667],"Forest Hills":[42.300713,-71.113943],"Gilman Square":[42.387928,-71.096766],"Government Center":[42.359705,-71.059215],"Green Street":[42.310525,-71.107414],"Griggs Street":[42.348545,-71.134949],"Harvard":[42.373362,-71.118956],"Harvard Avenue":[42.350243,-71.131355],"Hawes Street":[42.344906,-71.111145],"Haymarket":[42.363021,-71.05829],"Heath Street":[42.328316,-71.110252],"Hynes Convention Center":[42.347888,-71.087903],"JFK/UMass":[42.320685,-71.052391],"Jackson Square":[42.323132,-71.099592],"Kendall/MIT":[42.362491,-71.086176],"Kenmore":[42.348949,-71.095169],"Kent Street":[42.344074,-71.114197],"Lechmere":[42.371572,-71.076584],"Longwood":[42.341702,-71.109956],"Longwood Medical Area":[42.33596,-71.100052],"Magoun Square":[42.393682,-71.106388],"Malden Center":[42.426632,-71.07411],"Massachusetts Avenue":[42.341512,-71.083423],"Medford/Tufts":[42.407975,-71.117044],"Mission Park":[42.333195,-71.109756],"Museum of Fine Arts":[42.337711,-71.095512],"Newton Centre":[42.329443,-71.192414],"Newton Highlands":[42.322381,-71.205509],"North Quincy":[42.275275,-71.029583],"North Station":[42.365577,-71.06129],"Northeastern University":[42.340401,-71.088806],"Oak Grove":[42.43668,-71.071097],"Packard's Corner":[42.351967,-71.125031],"Park Street":[42.356395,-71.062424],"Porter":[42.3884,-71.119149],"Prudential":[42.34557,-71.081696],"Quincy Adams":[42.233391,-71.007153],"Quincy Center":[42.251809,-71.005409],"Reservoir":[42.335088,-71.148758],"Riverside":[42.337352,-71.252685],"Riverway":[42.331684,-71.111931],"Roxbury Crossing":[42.331397,-71.095451],"Ruggles":[42.336377,-71.088961],"Saint Mary's Street":[42.345974,-71.107353],"Saint Paul Street":[42.343327,-71.116997],"Savin Hill":[42.31129,-71.053331],"Science Park/West End":[42.366664,-71.067666],"Shawmut":[42.293126,-71.065738],"South Station":[42.352271,-71.055242],"South Street":[42.3396,-71.157661],"State":[42.358978,-71.057598],"Stony Brook":[42.317062,-71.104248],"Sullivan Square":[42.383975,-71.076994],"Summit Avenue":[42.34111,-71.12561],"Sutherland Road":[42.341614,-71.146202],"Symphony":[42.342687,-71.085056],"Tappan Street":[42.338459,-71.138702],"Tufts Medical Center":[42.349662,-71.063917],"Union Square":[42.377359,-71.094761],"Waban":[42.325845,-71.230609],"Warren Street":[42.348343,-71.140457],"Washington Square":[42.339394,-71.13533],"Washington Street":[42.343864,-71.142853],"Wellington":[42.40237,-71.077082],"Wollaston":[42.266514,-71.020337],"Woodland":[42.332902,-71.243362]},"patterns":{"RA":{"fam":"Red","stops":["Alewife","Davis","Porter","Harvard","Central","Kendall/MIT","Charles/MGH","Park Street","Downtown Crossing","South Station","Broadway","Andrew","JFK/UMass","Savin Hill","Fields Corner","Shawmut","Ashmont"],"seg":[1650.3,981.4,1722.4,1567.8,1530.5,1324.5,883.5,211.5,562.3,1114.7,1429.2,1172.5,1079.0,1463.9,869.3,999.6],"v":16.232},"RB":{"fam":"Red","stops":["Alewife","Davis","Porter","Harvard","Central","Kendall/MIT","Charles/MGH","Park Street","Downtown Crossing","South Station","Broadway","Andrew","JFK/UMass","North Quincy","Wollaston","Quincy Center","Quincy Adams","Braintree"],"seg":[1650.3,981.4,1722.4,1567.8,1530.5,1324.5,883.5,211.5,562.3,1114.7,1429.2,1172.5,5548.1,1273.1,2106.6,2114.6,2968.9],"v":13.276},"O":{"fam":"Orange","stops":["Oak Grove","Malden Center","Wellington","Assembly","Sullivan Square","Community College","North Station","Haymarket","State","Downtown Crossing","Chinatown","Tufts Medical Center","Back Bay","Massachusetts Avenue","Ruggles","Roxbury Crossing","Jackson Square","Stony Brook","Green Street","Forest Hills"],"seg":[1167.2,2763.0,1084.3,1002.4,1330.2,1144.4,383.7,462.2,450.0,398.0,341.5,1024.1,924.5,744.8,784.3,999.6,791.5,787.5,1240.3],"v":16.704},"GB":{"fam":"Green","stops":["Government Center","Park Street","Boylston","Arlington","Copley","Hynes Convention Center","Kenmore","Blandford Street","Boston University East","Boston University Central","Amory Street","Babcock Street","Packard's Corner","Harvard Avenue","Griggs Street","Allston Street","Warren Street","Washington Street","Sutherland Road","Chiswick Road","Chestnut Hill Avenue","South Street","Boston College"],"seg":[461.8,423.7,543.3,591.3,907.8,620.8,428.4,308.5,252.5,668.8,439.6,429.9,565.0,357.6,252.6,213.6,546.3,379.4,389.0,362.7,410.8,765.5],"v":5.972},"GC":{"fam":"Green","stops":["Government Center","Park Street","Boylston","Arlington","Copley","Hynes Convention Center","Kenmore","Saint Mary's Street","Hawes Street","Kent Street","Saint Paul Street","Coolidge Corner","Summit Avenue","Brandon Hall","Fairbanks Street","Washington Square","Tappan Street","Dean Road","Englewood Avenue","Cleveland Circle"],"seg":[461.8,423.7,543.3,591.3,907.8,620.8,1075.6,340.2,272.7,249.5,383.1,381.9,316.1,170.3,358.9,301.9,274.3,333.0,321.4],"v":5.972},"GD":{"fam":"Green","stops":["Union Square","Lechmere","Science Park/West End","North Station","Haymarket","Government Center","Park Street","Boylston","Arlington","Copley","Hynes Convention Center","Kenmore","Fenway","Longwood","Brookline Village","Brookline Hills","Beaconsfield","Reservoir","Chestnut Hill","Newton Centre","Newton Highlands","Eliot","Waban","Woodland","Riverside"],"seg":[1658.4,931.8,548.3,383.7,384.0,461.8,423.7,543.3,591.3,907.8,620.8,858.2,638.7,1182.6,836.8,1260.1,700.4,1637.1,2343.9,1359.1,1010.6,1399.4,1335.7,930.4],"v":5.972},"GE":{"fam":"Green","stops":["Medford/Tufts","Ball Square","Magoun Square","Gilman Square","East Somerville","Lechmere","Science Park/West End","North Station","Haymarket","Government Center","Park Street","Boylston","Arlington","Copley","Prudential","Symphony","Northeastern University","Museum of Fine Arts","Longwood Medical Area","Brigham Circle","Fenwood Road","Mission Park","Riverway","Back of the Hill","Heath Street"],"seg":[1047.4,803.1,1037.1,1281.7,1228.7,931.8,548.3,383.7,384.0,461.8,423.7,543.3,591.3,613.5,431.6,407.5,639.7,429.3,429.6,111.0,342.7,250.3,182.7,225.1],"v":5.972}}};
+const D = {"stations":{"Alewife":[42.39583,-71.141287],"Allston Street":[42.348701,-71.137955],"Amory Street":[42.350992,-71.114748],"Andrew":[42.330154,-71.057655],"Arlington":[42.351902,-71.070893],"Ashmont":[42.28452,-71.063777],"Assembly":[42.392811,-71.077257],"Babcock Street":[42.351616,-71.119924],"Back Bay":[42.34735,-71.075727],"Back of the Hill":[42.330139,-71.111313],"Ball Square":[42.399889,-71.111003],"Beaconsfield":[42.335765,-71.140455],"Blandford Street":[42.349293,-71.100258],"Boston College":[42.340081,-71.166769],"Boston University Central":[42.350082,-71.106865],"Boston University East":[42.349735,-71.103889],"Boylston":[42.35302,-71.06459],"Braintree":[42.207854,-71.001138],"Brandon Hall":[42.340023,-71.129082],"Brigham Circle":[42.334229,-71.104609],"Broadway":[42.342622,-71.056967],"Brookline Hills":[42.331316,-71.126683],"Brookline Village":[42.332608,-71.116857],"Central":[42.365486,-71.103802],"Charles/MGH":[42.361166,-71.070628],"Chestnut Hill":[42.326753,-71.164699],"Chestnut Hill Avenue":[42.338169,-71.15316],"Chinatown":[42.352547,-71.062752],"Chiswick Road":[42.340805,-71.150711],"Cleveland Circle":[42.336142,-71.149326],"Community College":[42.373622,-71.069533],"Coolidge Corner":[42.342116,-71.121263],"Copley":[42.349974,-71.077447],"Davis":[42.39674,-71.121815],"Dean Road":[42.337807,-71.141853],"Downtown Crossing":[42.355518,-71.060225],"East Somerville":[42.379467,-71.086625],"Eliot":[42.319045,-71.216684],"Englewood Avenue":[42.336971,-71.14566],"Fairbanks Street":[42.339725,-71.131073],"Fenway":[42.345403,-71.104213],"Fenwood Road":[42.333706,-71.105728],"Fields Corner":[42.300093,-71.061667],"Forest Hills":[42.300713,-71.113943],"Gilman Square":[42.387928,-71.096766],"Government Center":[42.359705,-71.059215],"Green Street":[42.310525,-71.107414],"Griggs Street":[42.348545,-71.134949],"Harvard":[42.373362,-71.118956],"Harvard Avenue":[42.350243,-71.131355],"Hawes Street":[42.344906,-71.111145],"Haymarket":[42.363021,-71.05829],"Heath Street":[42.328316,-71.110252],"Hynes Convention Center":[42.347888,-71.087903],"JFK/UMass":[42.320685,-71.052391],"Jackson Square":[42.323132,-71.099592],"Kendall/MIT":[42.362491,-71.086176],"Kenmore":[42.348949,-71.095169],"Kent Street":[42.344074,-71.114197],"Lechmere":[42.371572,-71.076584],"Longwood":[42.341702,-71.109956],"Longwood Medical Area":[42.33596,-71.100052],"Magoun Square":[42.393682,-71.106388],"Malden Center":[42.426632,-71.07411],"Massachusetts Avenue":[42.341512,-71.083423],"Medford/Tufts":[42.407975,-71.117044],"Mission Park":[42.333195,-71.109756],"Museum of Fine Arts":[42.337711,-71.095512],"Newton Centre":[42.329443,-71.192414],"Newton Highlands":[42.322381,-71.205509],"North Quincy":[42.275275,-71.029583],"North Station":[42.365577,-71.06129],"Northeastern University":[42.340401,-71.088806],"Oak Grove":[42.43668,-71.071097],"Packard's Corner":[42.351967,-71.125031],"Park Street":[42.356395,-71.062424],"Porter":[42.3884,-71.119149],"Prudential":[42.34557,-71.081696],"Quincy Adams":[42.233391,-71.007153],"Quincy Center":[42.251809,-71.005409],"Reservoir":[42.335088,-71.148758],"Riverside":[42.337352,-71.252685],"Riverway":[42.331684,-71.111931],"Roxbury Crossing":[42.331397,-71.095451],"Ruggles":[42.336377,-71.088961],"Saint Mary's Street":[42.345974,-71.107353],"Saint Paul Street":[42.343327,-71.116997],"Savin Hill":[42.31129,-71.053331],"Science Park/West End":[42.366664,-71.067666],"Shawmut":[42.293126,-71.065738],"South Station":[42.352271,-71.055242],"South Street":[42.3396,-71.157661],"State":[42.358978,-71.057598],"Stony Brook":[42.317062,-71.104248],"Sullivan Square":[42.383975,-71.076994],"Summit Avenue":[42.34111,-71.12561],"Sutherland Road":[42.341614,-71.146202],"Symphony":[42.342687,-71.085056],"Tappan Street":[42.338459,-71.138702],"Tufts Medical Center":[42.349662,-71.063917],"Union Square":[42.377359,-71.094761],"Waban":[42.325845,-71.230609],"Warren Street":[42.348343,-71.140457],"Washington Square":[42.339394,-71.13533],"Washington Street":[42.343864,-71.142853],"Wellington":[42.40237,-71.077082],"Wollaston":[42.266514,-71.020337],"Woodland":[42.332902,-71.243362],"Wonderland":[42.41342,-70.991648],"Revere Beach":[42.407843,-70.992533],"Beachmont":[42.397542,-70.992319],"Suffolk Downs":[42.390501,-70.997123],"Orient Heights":[42.386867,-71.004736],"Wood Island":[42.37964,-71.022865],"Airport":[42.374262,-71.030395],"Maverick":[42.369119,-71.03953],"Aquarium":[42.359784,-71.051652],"Bowdoin":[42.361365,-71.062037]},"patterns":{"RA":{"fam":"Red","stops":["Alewife","Davis","Porter","Harvard","Central","Kendall/MIT","Charles/MGH","Park Street","Downtown Crossing","South Station","Broadway","Andrew","JFK/UMass","Savin Hill","Fields Corner","Shawmut","Ashmont"],"seg":[1650.3,981.4,1722.4,1567.8,1530.5,1324.5,883.5,211.5,562.3,1114.7,1429.2,1172.5,1079.0,1463.9,869.3,999.6],"v":16.232},"RB":{"fam":"Red","stops":["Alewife","Davis","Porter","Harvard","Central","Kendall/MIT","Charles/MGH","Park Street","Downtown Crossing","South Station","Broadway","Andrew","JFK/UMass","North Quincy","Wollaston","Quincy Center","Quincy Adams","Braintree"],"seg":[1650.3,981.4,1722.4,1567.8,1530.5,1324.5,883.5,211.5,562.3,1114.7,1429.2,1172.5,5548.1,1273.1,2106.6,2114.6,2968.9],"v":13.276},"O":{"fam":"Orange","stops":["Oak Grove","Malden Center","Wellington","Assembly","Sullivan Square","Community College","North Station","Haymarket","State","Downtown Crossing","Chinatown","Tufts Medical Center","Back Bay","Massachusetts Avenue","Ruggles","Roxbury Crossing","Jackson Square","Stony Brook","Green Street","Forest Hills"],"seg":[1167.2,2763.0,1084.3,1002.4,1330.2,1144.4,383.7,462.2,450.0,398.0,341.5,1024.1,924.5,744.8,784.3,999.6,791.5,787.5,1240.3],"v":16.704},"GB":{"fam":"Green","stops":["Government Center","Park Street","Boylston","Arlington","Copley","Hynes Convention Center","Kenmore","Blandford Street","Boston University East","Boston University Central","Amory Street","Babcock Street","Packard's Corner","Harvard Avenue","Griggs Street","Allston Street","Warren Street","Washington Street","Sutherland Road","Chiswick Road","Chestnut Hill Avenue","South Street","Boston College"],"seg":[461.8,423.7,543.3,591.3,907.8,620.8,428.4,308.5,252.5,668.8,439.6,429.9,565.0,357.6,252.6,213.6,546.3,379.4,389.0,362.7,410.8,765.5],"v":5.972},"GC":{"fam":"Green","stops":["Government Center","Park Street","Boylston","Arlington","Copley","Hynes Convention Center","Kenmore","Saint Mary's Street","Hawes Street","Kent Street","Saint Paul Street","Coolidge Corner","Summit Avenue","Brandon Hall","Fairbanks Street","Washington Square","Tappan Street","Dean Road","Englewood Avenue","Cleveland Circle"],"seg":[461.8,423.7,543.3,591.3,907.8,620.8,1075.6,340.2,272.7,249.5,383.1,381.9,316.1,170.3,358.9,301.9,274.3,333.0,321.4],"v":5.972},"GD":{"fam":"Green","stops":["Union Square","Lechmere","Science Park/West End","North Station","Haymarket","Government Center","Park Street","Boylston","Arlington","Copley","Hynes Convention Center","Kenmore","Fenway","Longwood","Brookline Village","Brookline Hills","Beaconsfield","Reservoir","Chestnut Hill","Newton Centre","Newton Highlands","Eliot","Waban","Woodland","Riverside"],"seg":[1658.4,931.8,548.3,383.7,384.0,461.8,423.7,543.3,591.3,907.8,620.8,858.2,638.7,1182.6,836.8,1260.1,700.4,1637.1,2343.9,1359.1,1010.6,1399.4,1335.7,930.4],"v":5.972},"GE":{"fam":"Green","stops":["Medford/Tufts","Ball Square","Magoun Square","Gilman Square","East Somerville","Lechmere","Science Park/West End","North Station","Haymarket","Government Center","Park Street","Boylston","Arlington","Copley","Prudential","Symphony","Northeastern University","Museum of Fine Arts","Longwood Medical Area","Brigham Circle","Fenwood Road","Mission Park","Riverway","Back of the Hill","Heath Street"],"seg":[1047.4,803.1,1037.1,1281.7,1228.7,931.8,548.3,383.7,384.0,461.8,423.7,543.3,591.3,613.5,431.6,407.5,639.7,429.3,429.6,111.0,342.7,250.3,182.7,225.1],"v":5.972},"BL":{"fam":"Blue","stops":["Wonderland","Revere Beach","Beachmont","Suffolk Downs","Orient Heights","Wood Island","Airport","Maverick","Aquarium","State","Government Center","Bowdoin"],"seg":[655.6,1202.8,920.5,781.7,1776.6,903.4,990.7,1582.4,521.5,163.3,311.2],"v":13.62,"label":"Blue Line"}}};
 // Optional: a free CARTO basemap key from https://carto.com/basemaps/apikey enables the "Streets (CARTO)" and "Light"
 // map styles. Leave it empty and the page uses standard OpenStreetMap tiles, which need no key.
 const CARTO_KEY = '';
 const ACC = 1.0, NSIM = 1500;
-const COL = {Red: '#DA291C', Orange: '#ED8B00', Green: '#00843D'};
+const COL = {Red: '#DA291C', Orange: '#ED8B00', Green: '#00843D', Blue: '#003DA5'};
+const BUSFAM = new Set();   // no bus services in the current network
+const famName = f => f + ' Line';
 const PAL = ['#DA291C', '#00843D', '#003DA5', '#ED8B00', '#7B2D8E', '#0F7C8C', '#8A6D3B', '#B5179E'];
-const DEF = {base: CARTO_KEY ? 'voyager' : 'osm', v: 1.34, model: 'clock', sig: 1.5, hR: 6, hO: 6, hG: 8, xf: 2, dw: 30, det: 1.15};
+const DEF = {base: CARTO_KEY ? 'voyager' : 'osm', v: 1.34, model: 'clock', sig: 1.5, hR: 6, hO: 6, hG: 8, hB: 5, xf: 2, dw: 30, det: 1.15};
 const st = Object.assign({}, DEF);
-const pins = {A: null, B: null};
-let mode = 'A', routes = [], sel = 0;
+const pins = {A: null, B: null}, names = {A: null, B: null};   // names: from address search, shown in the steps
+let mode = 'A', routes = [], sel = 0, expanded = false;
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => (Math.round(x*10**d)/10**d).toFixed(d);
 
@@ -259,12 +484,16 @@ const wt = w => wd(w)/(st.v*60);                // minutes
 
 // ---------- network
 const STN = D.stations, PAT = D.patterns;
-const FAM = {Red: ['RA', 'RB'], Orange: ['O'], Green: ['GB', 'GC', 'GD', 'GE']};
+const FAM = {};
+for (const p in PAT) (FAM[PAT[p].fam] = FAM[PAT[p].fam] || []).push(p);
+const famOn = f => true;
+const RAIL = new Set(Object.values(PAT).filter(P => !BUSFAM.has(P.fam)).flatMap(P => P.stops));
 const nodes = [], NI = {};
 for (const f in FAM) for (const p of FAM[f]) for (const s of PAT[p].stops) { const k = s + '|' + f; if (!(k in NI)) { NI[k] = nodes.length; nodes.push({s, f}); } }
 const MULTI = new Set(Object.keys(STN).filter(s => Object.keys(FAM).filter(f => (s + '|' + f) in NI).length > 1));
 const segT = (d, v) => d >= v*v/ACC ? d/v + v/ACC : 2*Math.sqrt(d/ACC);
-const Hb = f => f === 'Red' ? 2*st.hR : f === 'Orange' ? st.hO : st.hG;
+// headway of one service pattern (minutes); the Red Line trunk is shared by two branches, each at 2·H_R
+const Hp = p => { const f = PAT[p].fam; return f === 'Red' ? 2*st.hR : f === 'Orange' ? st.hO : f === 'Green' ? st.hG : st.hB; };
 function EW(m, H) { const Hm = H/m;
   if (st.model === 'clock') return Hm/2;
   if (st.model === 'jitter') return Math.min(Hm/2 + st.sig*st.sig/Hm, Hm*12/13);
@@ -281,8 +510,9 @@ let ADJ = [];
 function build() {
   const N = nodes.length; ADJ = Array.from({length: 2*N}, () => []);
   const cum = {};
-  for (const p in PAT) { const P = PAT[p], c = [0]; P.seg.forEach((d, i) => c.push(c[i] + (segT(d, P.v) + st.dw)/60)); cum[p] = c; }
-  for (const f in FAM) {
+  // rail: accelerate-cruise-brake plus dwell ω; buses: one average street speed that already includes stops
+  for (const p in PAT) { const P = PAT[p], c = [0]; P.seg.forEach((d, i) => c.push(c[i] + (P.avg ? d/P.avg : segT(d, P.v) + st.dw)/60)); cum[p] = c; }
+  for (const f in FAM) { if (!famOn(f)) continue;
     const legs = new Map();
     for (const p of FAM[f]) { const S = PAT[p].stops, c = cum[p];
       for (let i = 0; i < S.length; i++) for (let j = 0; j < S.length; j++) { if (i === j) continue;
@@ -290,13 +520,15 @@ function build() {
         if (!L) { L = {from: S[i], to: S[j], pats: [], ride: Math.abs(c[j] - c[i]), seq: (i < j ? S.slice(i, j + 1) : S.slice(j, i + 1).reverse())}; legs.set(k, L); }
         L.pats.push(p); } }
     for (const L of legs.values()) {
-      const m = L.pats.length, H = Hb(f), w = EW(m, H);
-      const e = {type: 'ride', f, from: L.from, to: L.to, m, H, wait: w, ride: L.ride, seq: L.seq, stops: L.seq.length - 1};
+      // services sharing a leg merge: combined headway 1/Σ(1/H_p), i.e. H/m for m equal branches
+      const m = L.pats.length, Hm = 1/L.pats.reduce((a, p) => a + 1/Hp(p), 0), w = EW(1, Hm);
+      const lab = [...new Set(L.pats.map(p => PAT[p].label).filter(Boolean))].join('/');
+      const e = {type: 'ride', f, lab, from: L.from, to: L.to, m, Hm, wait: w, ride: L.ride, seq: L.seq, stops: L.seq.length - 1};
       const x = NI[L.from + '|' + f], y = NI[L.to + '|' + f];
       ADJ[x].push({to: y + N, c: w + L.ride, e}); ADJ[x + N].push({to: y + N, c: w + L.ride, e});
     }
   }
-  for (const s of MULTI) { const ids = Object.keys(FAM).filter(f => (s + '|' + f) in NI).map(f => NI[s + '|' + f]);
+  for (const s of MULTI) { const ids = Object.keys(FAM).filter(f => famOn(f) && (s + '|' + f) in NI).map(f => NI[s + '|' + f]);
     for (const a of ids) for (const b of ids) if (a !== b) ADJ[a + N].push({to: b + N, c: st.xf, e: {type: 'xfer', s, f1: nodes[a].f, f2: nodes[b].f}}); }
   const names = Object.keys(STN);
   for (let i = 0; i < names.length; i++) for (let j = 0; j < names.length; j++) { if (i === j) continue;
@@ -322,7 +554,7 @@ function makeRoute(steps, startNode, endNode) {
   let a = 0, b = 0;
   for (const s of full) { if (s.type === 'walk') b += wd(s.w); else if (s.type === 'ride') a += s.wait + s.ride; else a += st.xf; }
   const rides = full.filter(s => s.type === 'ride');
-  return {steps: full, a, b, first: rides.length ? rides[0].from : null, lines: rides.map(r => r.f), sig: full.map(s => s.type + (s.from || s.s) + (s.to || '')).join('/')};
+  return {steps: full, a, b, first: rides.length ? rides[0].from : null, lines: rides.map(r => famName(r.f, r.lab)), sig: full.map(s => s.type + (s.from || s.s) + (s.to || '')).join('/')};
 }
 function solve() {
   WCACHE.clear(); build();
@@ -348,12 +580,12 @@ function solve() {
     seen.add(r.sig); uniq.push(r); }
   for (const r of uniq) { r.E = r.a + r.b/vmin; const xs = [];
     for (let i = 0; i < NSIM; i++) { let t = r.b/vmin;
-      for (const s of r.steps) { if (s.type === 'ride') t += sampleWait(s.m, s.H) + s.ride; else if (s.type === 'xfer') t += st.xf; }
+      for (const s of r.steps) { if (s.type === 'ride') t += sampleWait(1, s.Hm) + s.ride; else if (s.type === 'xfer') t += st.xf; }
       xs.push(t); }
     xs.sort((p, q) => p - q); r.p10 = xs[Math.floor(.1*NSIM)]; r.p90 = xs[Math.floor(.9*NSIM)]; }
   uniq.sort((p, q) => p.E - q.E);
   const byFirst = new Set(), keep = [];
-  for (const r of uniq) { const key = r.first || 'walk'; if (byFirst.has(key)) continue; byFirst.add(key); keep.push(r); if (keep.length >= 6) break; }
+  for (const r of uniq) { const key = (r.first || 'walk') + '|' + (r.lines[0] || ''); if (byFirst.has(key)) continue; byFirst.add(key); keep.push(r); if (keep.length >= 9) break; }
   if (!keep.some(r => !r.first)) keep.push(uniq.find(r => !r.first));
   keep.sort((p, q) => p.E - q.E);
   keep.forEach((r, i) => r.col = r.first ? PAL[i % PAL.length] : 'var(--walk)');
@@ -367,7 +599,8 @@ function fit(b) { const W = box.clientWidth, H = box.clientHeight; const p0 = pr
   view.x = (p0[0] + p1[0])/2; view.y = (p0[1] + p1[1])/2; view.s = Math.min(W/Math.abs(p1[0] - p0[0]), H/Math.abs(p1[1] - p0[1]))*.92; }
 const toS = p => { const q = prj(p); return [(q[0] - view.x)*view.s + box.clientWidth/2, (q[1] - view.y)*view.s + box.clientHeight/2]; };
 const toW = (sx, sy) => unprj((sx - box.clientWidth/2)/view.s + view.x, (sy - box.clientHeight/2)/view.s + view.y);
-const KEY = new Set(['Alewife','Davis','Harvard','Central','Kendall/MIT','Park Street','Downtown Crossing','South Station','JFK/UMass','Ashmont','Braintree','Oak Grove','Sullivan Square','North Station','Haymarket','Government Center','Back Bay','Ruggles','Forest Hills','Copley','Kenmore','Lechmere','Union Square','Medford/Tufts','Boston College','Cleveland Circle','Riverside','Heath Street','Hynes Convention Center','Arlington','Chinatown','Community College','Wellington','Quincy Center','Fenway','Brigham Circle']);
+const KEY = new Set(['Alewife','Davis','Harvard','Central','Kendall/MIT','Park Street','Downtown Crossing','South Station','JFK/UMass','Ashmont','Braintree','Oak Grove','Sullivan Square','North Station','Haymarket','Government Center','Back Bay','Ruggles','Forest Hills','Copley','Kenmore','Lechmere','Union Square','Medford/Tufts','Boston College','Cleveland Circle','Riverside','Heath Street','Hynes Convention Center','Arlington','Chinatown','Community College','Wellington','Quincy Center','Fenway','Brigham Circle','Wonderland','Airport','Maverick','Aquarium','Bowdoin','Nubian']);
+const STOPON = s => Object.values(PAT).some(P => famOn(P.fam) && P.stops.includes(s));
 // ---------- OpenStreetMap tiles (Web Mercator); drawn under the SVG
 const tilesEl = $('tiles'), TILE = new Map(); let tilesOK = false, tileErr = 0;
 const t2lon = (x, z) => x/2**z*360 - 180;
@@ -409,8 +642,9 @@ function draw() {
   drawTiles();
   const W = box.clientWidth, H = box.clientHeight; let h = '';
   if (!(st.base !== 'none' && tilesOK)) h += `<polyline points="${pl(RIVER)}" fill="none" stroke="var(--water)" stroke-width="${Math.max(5, 170*view.s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  for (const p of ['GB','GC','GD','GE','O','RA','RB']) { const P = PAT[p];
-    h += `<polyline points="${pl(P.stops.map(s => STN[s]))}" fill="none" stroke="${COL[P.fam]}" stroke-width="${view.s > .2 ? 4 : 3}" stroke-linejoin="round" stroke-linecap="round" opacity="${routes.length ? .45 : .9}"/>`; }
+  const order = Object.keys(PAT).sort((a, b) => BUSFAM.has(PAT[b].fam) - BUSFAM.has(PAT[a].fam));
+  for (const p of order) { const P = PAT[p]; if (!famOn(P.fam)) continue; const bus = BUSFAM.has(P.fam);
+    h += `<polyline points="${pl(P.stops.map(s => STN[s]))}" fill="none" stroke="${COL[P.fam]}" stroke-width="${bus ? 2.2 : view.s > .2 ? 4 : 3}" ${bus ? 'stroke-dasharray="7 3"' : ''} stroke-linejoin="round" stroke-linecap="round" opacity="${routes.length ? .45 : .9}"/>`; }
   const r = routes[sel];
   if (r) for (const s of r.steps) {
     if (s.type === 'walk') h += `<polyline points="${pl(s.w.pts)}" fill="none" stroke="var(--walk)" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>`;
@@ -419,9 +653,10 @@ function draw() {
   const showAll = view.s > .16, used = new Set(r ? r.steps.flatMap(s => [s.from, s.to, s.s]).filter(Boolean) : []);
   let lab = '';
   for (const s in STN) { const [x, y] = toS(STN[s]); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
-    const big = MULTI.has(s) || used.has(s);
-    h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big ? 4.5 : 3}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${big ? 1.6 : 1.1}"><title>${s}</title></circle>`;
-    if (showAll || used.has(s) || (KEY.has(s) && view.s > .07)) lab += `<text x="${(x + 7).toFixed(1)}" y="${(y - 6).toFixed(1)}" font-size="${used.has(s) ? 12.5 : 11}" font-weight="${used.has(s) ? 600 : 400}" fill="var(--ink)" stroke="var(--bg)" stroke-width="3.5" paint-order="stroke" font-family="Verdana,Tahoma,sans-serif">${s.replace(' Convention Center', '').replace('/West End', '')}</text>`; }
+    const busOnly = !RAIL.has(s); if (busOnly && !used.has(s) && (view.s < .1 || !STOPON(s))) continue;
+    const big = (MULTI.has(s) && !busOnly) || used.has(s);
+    h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big ? 4.5 : busOnly ? 2.2 : 3}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${big ? 1.6 : 1.1}"><title>${s}</title></circle>`;
+    if ((showAll && (!busOnly || view.s > .3)) || used.has(s) || (KEY.has(s) && view.s > .07)) lab += `<text x="${(x + 7).toFixed(1)}" y="${(y - 6).toFixed(1)}" font-size="${used.has(s) ? 12.5 : 11}" font-weight="${used.has(s) ? 600 : 400}" fill="var(--ink)" stroke="var(--bg)" stroke-width="3.5" paint-order="stroke" font-family="Verdana,Tahoma,sans-serif">${s.replace(' Convention Center', '').replace('/West End', '')}</text>`; }
   h += lab;
   for (const k of ['A', 'B']) if (pins[k]) { const [x, y] = toS(pins[k]);
     h += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><path d="M0 0 L-7 -14 A10 10 0 1 1 7 -14 Z" fill="${k === 'A' ? 'var(--ink)' : 'var(--accent)'}" stroke="var(--bg)" stroke-width="1.5"/><text x="0" y="-17.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)" font-family="Verdana,Tahoma,sans-serif">${k}</text></g>`; }
@@ -431,44 +666,54 @@ function draw() {
 
 // ---------- results
 function stepHTML(s, i, n) {
-  if (s.type === 'walk') { const to = s.to === 'end' ? 'your destination' : s.to, fr = s.from === 'start' ? 'start' : s.from;
+  if (s.type === 'walk') { const to = s.to === 'end' ? (names.B || 'your destination') : s.to, fr = s.from === 'start' ? 'start' : s.from;
     const via = s.w.bridge ? ` over the ${s.w.bridge}` : '';
     return `<li style="--c:var(--walk)"><span class="t">${fmt(wt(s.w))} min</span>Walk ${Math.round(wd(s.w))} m to ${to}${via}<small>${i === 0 && s.to === 'end' ? 'No train at all.' : ''}</small></li>`; }
-  if (s.type === 'xfer') return `<li style="--c:var(--mute)"><span class="t">${fmt(st.xf)} min</span>Change to the ${s.f2} Line at ${s.s}</li>`;
-  const Hm = s.H/s.m, br = s.m > 1 ? `${s.m} branches every ${s.H} min, so a train every ${fmt(Hm)} min` : `a train every ${fmt(Hm)} min`;
+  if (s.type === 'xfer') return `<li style="--c:var(--mute)"><span class="t">${fmt(st.xf)} min</span>Change to the ${famName(s.f2)} at ${s.s}</li>`;
+  const Hm = s.Hm, veh = BUSFAM.has(s.f) ? 'bus' : 'train', br = s.m > 1 ? `${s.m} services share this stretch, so a ${veh} every ${fmt(Hm)} min` : `a ${veh} every ${fmt(Hm)} min`;
   const f = st.model === 'clock' ? `H/2 = ${fmt(Hm)}/2` : st.model === 'jitter' ? `H/2 + σ²/H = ${fmt(Hm/2)} + ${fmt(st.sig*st.sig/Hm, 2)}` : `≈ H·N/(N+1) = ${fmt(Hm)}·12/13`;
-  return `<li style="--c:${COL[s.f]}"><span class="t">${fmt(s.wait + s.ride)} min</span>${s.f} Line from ${s.from} to ${s.to}<small>expected wait ${f} = ${fmt(s.wait)} min (${br}); ride ${fmt(s.ride)} min, ${s.stops} stop${s.stops > 1 ? 's' : ''}</small></li>`;
+  return `<li style="--c:${COL[s.f]}"><span class="t">${fmt(s.wait + s.ride)} min</span>${famName(s.f, s.lab)} from ${s.from} to ${s.to}<small>expected wait ${f} = ${fmt(s.wait)} min (${br}); ride ${fmt(s.ride)} min, ${s.stops} stop${s.stops > 1 ? 's' : ''}${BUSFAM.has(s.f) ? ' in street traffic' : ''}</small></li>`;
 }
-function label(r) { return r.first ? `${r.first.replace(' Convention Center', '')}` : 'On foot'; }
+function label(r, inline) { if (!r.first) return inline ? 'walking the whole way' : 'On foot'; const n = r.first.replace(' Convention Center', '');
+  return routes.filter(y => y.first === r.first).length > 1 ? `${n} (${r.lines[0]})` : n; }
 function render() {
   const res = $('result'), stp = $('steps'), alts = $('alts');
-  if (!pins.A || !pins.B) { routes = []; res.innerHTML = `<p class="empty">${pins.A ? 'Now place the end pin.' : 'Place both pins to see the best route.'}</p>`; stp.innerHTML = ''; alts.innerHTML = ''; $('curve').innerHTML = ''; draw(); return; }
+  if (!pins.A || !pins.B) { routes = []; res.innerHTML = `<p class="empty">${pins.A ? 'Now place the end pin.' : 'Place both pins to see the best route.'}</p>`; stp.innerHTML = ''; alts.innerHTML = ''; $('curve').innerHTML = ''; $('altsBox').hidden = $('curveBox').hidden = true; draw(); return; }
   routes = solve(); if (sel >= routes.length) sel = 0;
+  $('altsBox').hidden = $('curveBox').hidden = false; show(); }
+function show() {
+  const res = $('result'), stp = $('steps'), alts = $('alts');
+  if (!routes.length) return;
+  const nShow = expanded ? routes.length : Math.min(3, routes.length); if (sel >= nShow) sel = 0;
   const best = routes[0], r = routes[sel];
   const walkR = routes.find(x => !x.first);
-  let verdict = best.first ? `Walk to ${best.first}.` : 'Walk the whole way.';
-  if (best.first && routes[1]) verdict += ` It beats ${label(routes[1])} by ${fmt(routes[1].E - best.E)} min on average.`;
+  let verdict = best.first ? `Walk to ${best.first} and take the ${best.lines[0]}.` : 'Walk the whole way.';
+  if (best.first && routes[1]) verdict += ` It beats ${label(routes[1], true)} by ${fmt(routes[1].E - best.E)} min on average.`;
   if (!best.first && routes[1]) verdict += ` The best train, from ${label(routes[1])}, is ${fmt(routes[1].E - best.E)} min slower.`;
   let sw = '';
   if (routes[1]) { const x = best, y = routes[1];
     if (Math.abs(x.b - y.b) > 1 && (x.a - y.a)*(x.b - y.b) < 0) { const vc = (y.b - x.b)/(60*(x.a - y.a));
-      if (vc > 0.3 && vc < 4) sw = ` ${label(y)} becomes the better bet if you walk ${y.b > x.b ? 'faster' : 'slower'} than ${vc.toFixed(2)} m/s, where the two lines on the speed chart cross.`; } }
+      if (vc > 0.3 && vc < 4) sw = ` ${y.first ? label(y) : 'Walking the whole way'} becomes the better bet if you walk ${y.b > x.b ? 'faster' : 'slower'} than ${vc.toFixed(2)} m/s, where the two lines on the speed chart cross.`; } }
   res.innerHTML = `<div class="big"><b>${fmt(r.E)} min</b><span>${sel === 0 ? 'expected, door to door' : 'expected, via ' + label(r)}</span></div><p class="verdict">${verdict}</p><p class="note">${fmt(r.p10)} to ${fmt(r.p90)} min on 8 trips in 10. Walking the whole way: ${fmt(walkR.E)} min.${sw}</p>`;
   stp.innerHTML = r.steps.map((s, i) => stepHTML(s, i, r.steps.length)).join('');
-  const lo = Math.min(...routes.map(x => x.p10)), hi = Math.max(...routes.map(x => x.p90)), sc = x => ((x - lo)/(hi - lo || 1))*100;
-  alts.innerHTML = routes.map((x, i) => `<button class="alt" data-i="${i}" aria-pressed="${i === sel}"><span class="sw" style="background:${x.col}"></span><span>${label(x)}<br><small style="color:var(--mute)">${x.first ? [...new Set(x.lines)].join(' + ') : 'walk'}</small></span><span class="tr"><span class="r" style="left:${sc(x.p10)}%;width:${Math.max(1, sc(x.p90) - sc(x.p10))}%"></span><span class="m" style="left:calc(${sc(x.E)}% - 1.5px);background:${x.col}"></span></span><span class="n">${fmt(x.E)}</span></button>`).join('');
+  const vis = routes.slice(0, nShow);
+  const lo = Math.min(...vis.map(x => x.p10)), hi = Math.max(...vis.map(x => x.p90)), sc = x => ((x - lo)/(hi - lo || 1))*100;
+  alts.innerHTML = vis.map((x, i) => `<button class="alt" data-i="${i}" aria-pressed="${i === sel}"><span class="sw" style="background:${x.col}"></span><span>${label(x)}<br><small style="color:var(--mute)">${x.first ? [...new Set(x.lines)].join(' + ') : 'walk'}</small></span><span class="tr"><span class="r" style="left:${sc(x.p10)}%;width:${Math.max(1, sc(x.p90) - sc(x.p10))}%"></span><span class="m" style="left:calc(${sc(x.E)}% - 1.5px);background:${x.col}"></span></span><span class="n">${fmt(x.E)}</span></button>`).join('')
+    + (routes.length > 3 ? `<button class="more" id="more" type="button" aria-expanded="${expanded}">${expanded ? '&#9650; Show the top 3 only' : `&#9660; Show ${routes.length - 3} more option${routes.length - 3 > 1 ? 's' : ''}`}</button>` : '');
+  $('altsH').textContent = expanded || routes.length <= 3 ? `Every station worth walking to (${routes.length})` : `Top 3 of ${routes.length} options`;
   drawCurve(); draw(); save();
 }
 function drawCurve() {
-  const s = $('curve'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const s = $('curve'), W = s.clientWidth, H = s.clientHeight; if (!W) return; if (!routes.length) { s.innerHTML = ''; return; }
   const L = 40, R = 10, T = 10, B = 30, v0 = .6, v1 = 2.4;
   const f = (x, v) => x.a + x.b/(v*60);
-  let ys = []; for (const x of routes) for (let v = v0; v <= v1 + 1e-9; v += .05) ys.push(f(x, v));
+  const vis = routes.slice(0, expanded ? routes.length : 3);
+  let ys = []; for (const x of vis) for (let v = v0; v <= v1 + 1e-9; v += .05) ys.push(f(x, v));
   ys.sort((a, b) => a - b); const y0 = Math.floor(ys[0]/5)*5, y1 = Math.min(Math.ceil(ys[Math.floor(ys.length*.85)]/5)*5 + 5, Math.ceil(ys.at(-1)/5)*5);
   const X = v => L + (v - v0)/(v1 - v0)*(W - L - R), Y = y => T + (1 - (y - y0)/(y1 - y0))*(H - T - B);
   let h = `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="var(--ink)" stroke-width=".8"/>`;
   h += `<clipPath id="cp"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath><g clip-path="url(#cp)">`;
-  routes.forEach((x, i) => { let d = ''; for (let v = v0; v <= v1 + 1e-9; v += .02) d += (d ? 'L' : 'M') + X(v).toFixed(1) + ',' + Y(f(x, v)).toFixed(1);
+  vis.forEach((x, i) => { let d = ''; for (let v = v0; v <= v1 + 1e-9; v += .02) d += (d ? 'L' : 'M') + X(v).toFixed(1) + ',' + Y(f(x, v)).toFixed(1);
     h += `<path d="${d}" fill="none" stroke="${x.col}" stroke-width="${i === sel ? 2.6 : 1.4}"/>`; });
   h += `<line x1="${X(st.v)}" x2="${X(st.v)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3"/></g>`;
   for (let v = .8; v <= 2.4; v += .4) h += `<line x1="${X(v)}" x2="${X(v)}" y1="${H - B}" y2="${H - B - 4}" stroke="var(--ink)"/><text x="${X(v)}" y="${H - B + 14}" text-anchor="middle">${v.toFixed(1)}</text>`;
@@ -479,7 +724,7 @@ function drawCurve() {
 }
 
 // ---------- controls
-const out = {v: () => `${st.v.toFixed(2)} m/s · ${(st.v*2.237).toFixed(1)} mph`, sig: () => `${st.sig} min`, hR: () => `${st.hR} min`, hO: () => `${st.hO} min`, hG: () => `${st.hG} min`, xf: () => `${st.xf} min`, dw: () => `${st.dw} s`, det: () => `× ${st.det.toFixed(2)}`};
+const out = {v: () => `${st.v.toFixed(2)} m/s · ${(st.v*2.237).toFixed(1)} mph`, sig: () => `${st.sig} min`, hR: () => `${st.hR} min`, hO: () => `${st.hO} min`, hG: () => `${st.hG} min`, hB: () => `${st.hB} min`, xf: () => `${st.xf} min`, dw: () => `${st.dw} s`, det: () => `× ${st.det.toFixed(2)}`};
 function syncCtl() { $('basemap').value = st.base || DEF.base; for (const k in out) { $(k).value = st[k]; $(k + 'O').textContent = out[k](); }
   for (const b of $('model').children) b.setAttribute('aria-pressed', b.dataset.m === st.model); $('sigC').hidden = st.model !== 'jitter'; }
 let raf = 0; const update = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { syncCtl(); render(); }); };
@@ -489,18 +734,8 @@ $('reset').addEventListener('click', () => { Object.assign(st, DEF); update(); }
 $('mode').addEventListener('click', e => { const m = e.target.dataset.m; if (m) setMode(m); });
 function setMode(m) { mode = m; for (const b of $('mode').children) b.setAttribute('aria-pressed', b.dataset.m === m);
   $('hint').textContent = m === 'A' ? 'Tap the map to place the start pin.' : 'Tap the map to place the end pin.'; }
-$('alts').addEventListener('click', e => { const b = e.target.closest('.alt'); if (b) { sel = +b.dataset.i; render(); } });
-const PRESETS = [
-  ['MIT to Harvard Square', [42.3591, -71.0935], [42.3734, -71.1189], [42.352, -71.125, 42.378, -71.08]],
-  ["Polcari's (North End) to Copley", [42.36365, -71.05575], [42.3499, -71.0775], [42.345, -71.085, 42.370, -71.05]],
-  ['MIT to Copley', [42.3591, -71.0935], [42.3499, -71.0775], [42.343, -71.105, 42.368, -71.055]],
-  ['MIT to Yamato II (545 Boylston St)', [42.3591, -71.0935], [42.3503, -71.0757], [42.343, -71.105, 42.368, -71.055]],
-  ['MIT to Lechmere', [42.3591, -71.0935], [42.3716, -71.0766], [42.350, -71.105, 42.376, -71.055]],
-  ['MIT to Kenmore Square', [42.3591, -71.0935], [42.3489, -71.0952], [42.343, -71.11, 42.365, -71.07]],
-  ["Polcari's to Charlestown (La Saison)", [42.36365, -71.05575], [42.3762, -71.0655], [42.358, -71.08, 42.38, -71.045]],
-];
-$('preset').innerHTML += PRESETS.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('');
-$('preset').addEventListener('change', e => { const p = PRESETS[+e.target.value]; if (!p) return; pins.A = p[1]; pins.B = p[2]; sel = 0; fit(p[3]); setMode('A'); render(); });
+$('alts').addEventListener('click', e => { if (e.target.closest('#more')) { expanded = !expanded; show(); return; }
+  const b = e.target.closest('.alt'); if (b) { sel = +b.dataset.i; show(); } });
 if (!CARTO_KEY) for (const o of [...$('basemap').options]) if (o.value === 'voyager' || o.value === 'light') o.remove();
 $('basemap').addEventListener('change', e => { st.base = e.target.value; tilesOK = false; tileErr = 0; save(); draw(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => draw());
@@ -513,16 +748,16 @@ $('search').addEventListener('submit', async e => { e.preventDefault(); const q 
     if (!js.length) { hits.innerHTML = '<button type="button" disabled>No match in the Boston area.</button>'; return; }
     hits.innerHTML = js.map((x, i) => `<button type="button" data-i="${i}">${x.display_name.split(',').slice(0, 3).join(',')}</button>`).join('');
     hits.onclick = ev => { const bt = ev.target.closest('button[data-i]'); if (!bt) return; const x = js[+bt.dataset.i];
-      placePin([+x.lat, +x.lon], true); hits.hidden = true; };
+      placePin([+x.lat, +x.lon], true, x.display_name.split(',')[0]); hits.hidden = true; };
   } catch (err) { hits.innerHTML = '<button type="button" disabled>Search needs an internet connection; it may be blocked in this preview.</button>'; }
 });
 document.addEventListener('click', e => { if (!e.target.closest('#search')) $('hits').hidden = true; });
 $('locate').addEventListener('click', () => {
   if (!navigator.geolocation) { $('hint').textContent = 'Location is not available in this browser.'; return; }
-  navigator.geolocation.getCurrentPosition(p => { const m = mode; setMode('A'); placePin([p.coords.latitude, p.coords.longitude], true); if (m === 'B') setMode('B'); },
+  navigator.geolocation.getCurrentPosition(p => { const m = mode; setMode('A'); placePin([p.coords.latitude, p.coords.longitude], true, 'your location'); if (m === 'B') setMode('B'); },
     () => { $('hint').textContent = 'Location was not shared, or is blocked here. Tap the map instead.'; }, {enableHighAccuracy: true, timeout: 8000});
 });
-function placePin(ll, center) { pins[mode] = ll; sel = 0; $('preset').value = '';
+function placePin(ll, center, name) { pins[mode] = ll; names[mode] = name || null; sel = 0;
   if (center) { const q = prj(ll); view.x = q[0]; view.y = q[1]; view.s = Math.max(view.s, .35); }
   setMode(mode === 'A' ? 'B' : 'A'); render(); }
 $('zin').addEventListener('click', () => { view.s = Math.min(8, view.s*1.4); draw(); });
@@ -536,12 +771,12 @@ svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); p
     drag = {x: e.offsetX, y: e.offsetY, vx: view.x, vy: view.y, moved: false}; }
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s}; drag = null; } });
 svg.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
-  if (pinDrag) { pins[pinDrag] = toW(e.offsetX, e.offsetY); draw(); return; }
+  if (pinDrag) { pins[pinDrag] = toW(e.offsetX, e.offsetY); names[pinDrag] = null; draw(); return; }
   if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; view.s = pinch.s*Math.hypot(a[0] - b[0], a[1] - b[1])/pinch.d; draw(); return; }
   if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; if (Math.hypot(dx, dy) > 4) drag.moved = true;
     if (drag.moved) { view.x = drag.vx - dx/view.s; view.y = drag.vy - dy/view.s; draw(); } } });
 svg.addEventListener('pointerup', e => { ptrs.delete(e.pointerId);
-  if (pinDrag) { pinDrag = null; sel = 0; $('preset').value = ''; render(); return; }
+  if (pinDrag) { pinDrag = null; sel = 0; render(); return; }
   if (drag && !drag.moved && !pinch) placePin(toW(e.offsetX, e.offsetY), false);
   if (ptrs.size < 2) pinch = null; drag = null; });
 svg.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); drag = null; pinch = null; pinDrag = null; });
@@ -551,12 +786,29 @@ svg.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(-e.d
 new ResizeObserver(() => { draw(); drawCurve(); }).observe(box);
 new ResizeObserver(() => drawCurve()).observe($('curve'));
 
-function save() { try { localStorage.setItem('bsa', JSON.stringify({pins, st})); } catch (e) {} }
+function save() { try { localStorage.setItem('bsa', JSON.stringify({pins, st})); } catch (e) {}
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search); }   // a shared link is used once, then the page remembers the trip itself
 function load() { try { const o = JSON.parse(localStorage.getItem('bsa') || 'null'); if (o) { Object.assign(st, o.st || {}); delete st.tiles; if (!st.base || (!CARTO_KEY && (st.base === 'voyager' || st.base === 'light'))) st.base = DEF.base; if (o.pins) Object.assign(pins, o.pins); return true; } } catch (e) {} return false; }
 
-fit([42.343, -71.105, 42.368, -71.055]);
-if (!load() || !pins.A || !pins.B) { const p = PRESETS[2]; pins.A = p[1]; pins.B = p[2]; $('preset').value = '2'; }
-syncCtl(); setMode('A'); render();
+fit([42.335, -71.125, 42.385, -71.02]);
+load(); fromHash();
+$('clear').addEventListener('click', () => { pins.A = pins.B = null; names.A = names.B = null; sel = 0; setMode('A'); render(); save(); });
+// speed presets: Joie walks slow, Brendan walks fast
+$('presets').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { st.v = +b.dataset.v; update(); } });
+// shareable link: #a=lat,lon&b=lat,lon&v=1.34&m=clock
+function link() { const f = p => p.map(x => x.toFixed(5)).join(',');
+  return location.href.split('#')[0] + '#' + new URLSearchParams({a: f(pins.A), b: f(pins.B), v: st.v.toFixed(2), m: st.model}).toString(); }
+$('share').addEventListener('click', async () => { if (!pins.A || !pins.B) { $('hint').textContent = 'Place both pins first, then copy the link.'; return; }
+  const url = link(); history.replaceState(null, '', url);
+  try { await navigator.clipboard.writeText(url); $('hint').textContent = 'Link copied. Anyone who opens it sees this trip at this walking speed.'; }
+  catch (e) { $('hint').textContent = 'Copy this link from the address bar: ' + url; } });
+function fromHash() { const q = new URLSearchParams(location.hash.slice(1)); const p = k => (q.get(k) || '').split(',').map(Number);
+  const a = p('a'), b = p('b'); if (a.length !== 2 || b.length !== 2 || a.some(isNaN) || b.some(isNaN)) return false;
+  pins.A = a; pins.B = b; names.A = names.B = null;
+  if (q.get('v') && !isNaN(+q.get('v'))) st.v = Math.min(2.4, Math.max(0.6, +q.get('v')));
+  if (['clock', 'jitter', 'random'].includes(q.get('m'))) st.model = q.get('m');
+  fit([Math.min(a[0], b[0]) - .004, Math.min(a[1], b[1]) - .006, Math.max(a[0], b[0]) + .004, Math.max(a[1], b[1]) + .006]); return true; }
+syncCtl(); setMode(pins.A && !pins.B ? 'B' : 'A'); render();
 }
 </script>
 </body>
