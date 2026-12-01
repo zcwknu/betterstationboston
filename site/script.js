@@ -1,12 +1,17 @@
 {
 const D = __DATA__;
+// Optional: a free CARTO basemap key from https://carto.com/basemaps/apikey enables the "Streets (CARTO)" and "Light"
+// map styles. Leave it empty and the page uses standard OpenStreetMap tiles, which need no key.
+const CARTO_KEY = '';
 const ACC = 1.0, NSIM = 1500;
-const COL = {Red: '#DA291C', Orange: '#ED8B00', Green: '#00843D'};
+const COL = {Red: '#DA291C', Orange: '#ED8B00', Green: '#00843D', Blue: '#003DA5'};
+const BUSFAM = new Set();   // no bus services in the current network
+const famName = f => f + ' Line';
 const PAL = ['#DA291C', '#00843D', '#003DA5', '#ED8B00', '#7B2D8E', '#0F7C8C', '#8A6D3B', '#B5179E'];
-const DEF = {base: 'voyager', v: 1.34, model: 'clock', sig: 1.5, hR: 6, hO: 6, hG: 8, xf: 2, dw: 30, det: 1.15};
+const DEF = {base: CARTO_KEY ? 'voyager' : 'osm', v: 1.34, model: 'clock', sig: 1.5, hR: 6, hO: 6, hG: 8, hB: 5, xf: 2, dw: 30, det: 1.15};
 const st = Object.assign({}, DEF);
-const pins = {A: null, B: null};
-let mode = 'A', routes = [], sel = 0;
+const pins = {A: null, B: null}, names = {A: null, B: null};   // names: from address search, shown in the steps
+let mode = 'A', routes = [], sel = 0, expanded = false;
 const $ = id => document.getElementById(id);
 const fmt = (x, d = 1) => (Math.round(x*10**d)/10**d).toFixed(d);
 
@@ -48,12 +53,16 @@ const wt = w => wd(w)/(st.v*60);                // minutes
 
 // ---------- network
 const STN = D.stations, PAT = D.patterns;
-const FAM = {Red: ['RA', 'RB'], Orange: ['O'], Green: ['GB', 'GC', 'GD', 'GE']};
+const FAM = {};
+for (const p in PAT) (FAM[PAT[p].fam] = FAM[PAT[p].fam] || []).push(p);
+const famOn = f => true;
+const RAIL = new Set(Object.values(PAT).filter(P => !BUSFAM.has(P.fam)).flatMap(P => P.stops));
 const nodes = [], NI = {};
 for (const f in FAM) for (const p of FAM[f]) for (const s of PAT[p].stops) { const k = s + '|' + f; if (!(k in NI)) { NI[k] = nodes.length; nodes.push({s, f}); } }
 const MULTI = new Set(Object.keys(STN).filter(s => Object.keys(FAM).filter(f => (s + '|' + f) in NI).length > 1));
 const segT = (d, v) => d >= v*v/ACC ? d/v + v/ACC : 2*Math.sqrt(d/ACC);
-const Hb = f => f === 'Red' ? 2*st.hR : f === 'Orange' ? st.hO : st.hG;
+// headway of one service pattern (minutes); the Red Line trunk is shared by two branches, each at 2·H_R
+const Hp = p => { const f = PAT[p].fam; return f === 'Red' ? 2*st.hR : f === 'Orange' ? st.hO : f === 'Green' ? st.hG : st.hB; };
 function EW(m, H) { const Hm = H/m;
   if (st.model === 'clock') return Hm/2;
   if (st.model === 'jitter') return Math.min(Hm/2 + st.sig*st.sig/Hm, Hm*12/13);
@@ -70,8 +79,9 @@ let ADJ = [];
 function build() {
   const N = nodes.length; ADJ = Array.from({length: 2*N}, () => []);
   const cum = {};
-  for (const p in PAT) { const P = PAT[p], c = [0]; P.seg.forEach((d, i) => c.push(c[i] + (segT(d, P.v) + st.dw)/60)); cum[p] = c; }
-  for (const f in FAM) {
+  // rail: accelerate-cruise-brake plus dwell ω; buses: one average street speed that already includes stops
+  for (const p in PAT) { const P = PAT[p], c = [0]; P.seg.forEach((d, i) => c.push(c[i] + (P.avg ? d/P.avg : segT(d, P.v) + st.dw)/60)); cum[p] = c; }
+  for (const f in FAM) { if (!famOn(f)) continue;
     const legs = new Map();
     for (const p of FAM[f]) { const S = PAT[p].stops, c = cum[p];
       for (let i = 0; i < S.length; i++) for (let j = 0; j < S.length; j++) { if (i === j) continue;
@@ -79,13 +89,15 @@ function build() {
         if (!L) { L = {from: S[i], to: S[j], pats: [], ride: Math.abs(c[j] - c[i]), seq: (i < j ? S.slice(i, j + 1) : S.slice(j, i + 1).reverse())}; legs.set(k, L); }
         L.pats.push(p); } }
     for (const L of legs.values()) {
-      const m = L.pats.length, H = Hb(f), w = EW(m, H);
-      const e = {type: 'ride', f, from: L.from, to: L.to, m, H, wait: w, ride: L.ride, seq: L.seq, stops: L.seq.length - 1};
+      // services sharing a leg merge: combined headway 1/Σ(1/H_p), i.e. H/m for m equal branches
+      const m = L.pats.length, Hm = 1/L.pats.reduce((a, p) => a + 1/Hp(p), 0), w = EW(1, Hm);
+      const lab = [...new Set(L.pats.map(p => PAT[p].label).filter(Boolean))].join('/');
+      const e = {type: 'ride', f, lab, from: L.from, to: L.to, m, Hm, wait: w, ride: L.ride, seq: L.seq, stops: L.seq.length - 1};
       const x = NI[L.from + '|' + f], y = NI[L.to + '|' + f];
       ADJ[x].push({to: y + N, c: w + L.ride, e}); ADJ[x + N].push({to: y + N, c: w + L.ride, e});
     }
   }
-  for (const s of MULTI) { const ids = Object.keys(FAM).filter(f => (s + '|' + f) in NI).map(f => NI[s + '|' + f]);
+  for (const s of MULTI) { const ids = Object.keys(FAM).filter(f => famOn(f) && (s + '|' + f) in NI).map(f => NI[s + '|' + f]);
     for (const a of ids) for (const b of ids) if (a !== b) ADJ[a + N].push({to: b + N, c: st.xf, e: {type: 'xfer', s, f1: nodes[a].f, f2: nodes[b].f}}); }
   const names = Object.keys(STN);
   for (let i = 0; i < names.length; i++) for (let j = 0; j < names.length; j++) { if (i === j) continue;
@@ -111,7 +123,7 @@ function makeRoute(steps, startNode, endNode) {
   let a = 0, b = 0;
   for (const s of full) { if (s.type === 'walk') b += wd(s.w); else if (s.type === 'ride') a += s.wait + s.ride; else a += st.xf; }
   const rides = full.filter(s => s.type === 'ride');
-  return {steps: full, a, b, first: rides.length ? rides[0].from : null, lines: rides.map(r => r.f), sig: full.map(s => s.type + (s.from || s.s) + (s.to || '')).join('/')};
+  return {steps: full, a, b, first: rides.length ? rides[0].from : null, lines: rides.map(r => famName(r.f, r.lab)), sig: full.map(s => s.type + (s.from || s.s) + (s.to || '')).join('/')};
 }
 function solve() {
   WCACHE.clear(); build();
@@ -137,12 +149,12 @@ function solve() {
     seen.add(r.sig); uniq.push(r); }
   for (const r of uniq) { r.E = r.a + r.b/vmin; const xs = [];
     for (let i = 0; i < NSIM; i++) { let t = r.b/vmin;
-      for (const s of r.steps) { if (s.type === 'ride') t += sampleWait(s.m, s.H) + s.ride; else if (s.type === 'xfer') t += st.xf; }
+      for (const s of r.steps) { if (s.type === 'ride') t += sampleWait(1, s.Hm) + s.ride; else if (s.type === 'xfer') t += st.xf; }
       xs.push(t); }
     xs.sort((p, q) => p - q); r.p10 = xs[Math.floor(.1*NSIM)]; r.p90 = xs[Math.floor(.9*NSIM)]; }
   uniq.sort((p, q) => p.E - q.E);
   const byFirst = new Set(), keep = [];
-  for (const r of uniq) { const key = r.first || 'walk'; if (byFirst.has(key)) continue; byFirst.add(key); keep.push(r); if (keep.length >= 6) break; }
+  for (const r of uniq) { const key = (r.first || 'walk') + '|' + (r.lines[0] || ''); if (byFirst.has(key)) continue; byFirst.add(key); keep.push(r); if (keep.length >= 9) break; }
   if (!keep.some(r => !r.first)) keep.push(uniq.find(r => !r.first));
   keep.sort((p, q) => p.E - q.E);
   keep.forEach((r, i) => r.col = r.first ? PAL[i % PAL.length] : 'var(--walk)');
@@ -156,7 +168,8 @@ function fit(b) { const W = box.clientWidth, H = box.clientHeight; const p0 = pr
   view.x = (p0[0] + p1[0])/2; view.y = (p0[1] + p1[1])/2; view.s = Math.min(W/Math.abs(p1[0] - p0[0]), H/Math.abs(p1[1] - p0[1]))*.92; }
 const toS = p => { const q = prj(p); return [(q[0] - view.x)*view.s + box.clientWidth/2, (q[1] - view.y)*view.s + box.clientHeight/2]; };
 const toW = (sx, sy) => unprj((sx - box.clientWidth/2)/view.s + view.x, (sy - box.clientHeight/2)/view.s + view.y);
-const KEY = new Set(['Alewife','Davis','Harvard','Central','Kendall/MIT','Park Street','Downtown Crossing','South Station','JFK/UMass','Ashmont','Braintree','Oak Grove','Sullivan Square','North Station','Haymarket','Government Center','Back Bay','Ruggles','Forest Hills','Copley','Kenmore','Lechmere','Union Square','Medford/Tufts','Boston College','Cleveland Circle','Riverside','Heath Street','Hynes Convention Center','Arlington','Chinatown','Community College','Wellington','Quincy Center','Fenway','Brigham Circle']);
+const KEY = new Set(['Alewife','Davis','Harvard','Central','Kendall/MIT','Park Street','Downtown Crossing','South Station','JFK/UMass','Ashmont','Braintree','Oak Grove','Sullivan Square','North Station','Haymarket','Government Center','Back Bay','Ruggles','Forest Hills','Copley','Kenmore','Lechmere','Union Square','Medford/Tufts','Boston College','Cleveland Circle','Riverside','Heath Street','Hynes Convention Center','Arlington','Chinatown','Community College','Wellington','Quincy Center','Fenway','Brigham Circle','Wonderland','Airport','Maverick','Aquarium','Bowdoin','Nubian']);
+const STOPON = s => Object.values(PAT).some(P => famOn(P.fam) && P.stops.includes(s));
 // ---------- OpenStreetMap tiles (Web Mercator); drawn under the SVG
 const tilesEl = $('tiles'), TILE = new Map(); let tilesOK = false, tileErr = 0;
 const t2lon = (x, z) => x/2**z*360 - 180;
@@ -166,13 +179,12 @@ const lat2t = (la, z) => { const r = la*Math.PI/180; return (1 - Math.log(Math.t
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 function tileURL(z, x, y, r2) {
   if (st.base === 'osm') return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-  const sub = 'abcd'[(x + y) % 4], style = isDark() ? 'dark_all' : (st.base === 'light' ? 'light_all' : 'rastertiles/voyager');
-  return `https://${sub}.basemaps.cartocdn.com/${style}/${z}/${x}/${y}${r2}.png`;
+  const style = isDark() ? 'dark_all' : (st.base === 'light' ? 'light_all' : 'rastertiles/voyager');
+  return `https://basemaps.cartocdn.com/${style}/${z}/${x}/${y}${r2}.png?key=${encodeURIComponent(CARTO_KEY)}`;
 }
 function drawTiles() {
   const on = st.base && st.base !== 'none'; $('attr').hidden = !on; $('cartoAttr').hidden = st.base === 'osm';
   if (tilesEl.dataset.base !== st.base || tilesEl.dataset.dark !== String(isDark())) { tilesEl.innerHTML = ''; TILE.clear(); tilesEl.dataset.base = st.base; tilesEl.dataset.dark = String(isDark()); }
-  tilesEl.classList.toggle('mono', st.base === 'osm');
   if (!on) return;
   const W = box.clientWidth, H = box.clientHeight;
   const z = Math.max(10, Math.min(19, Math.round(Math.log2(156543.03*Math.cos(LAT0*Math.PI/180)*view.s))));
@@ -199,8 +211,9 @@ function draw() {
   drawTiles();
   const W = box.clientWidth, H = box.clientHeight; let h = '';
   if (!(st.base !== 'none' && tilesOK)) h += `<polyline points="${pl(RIVER)}" fill="none" stroke="var(--water)" stroke-width="${Math.max(5, 170*view.s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  for (const p of ['GB','GC','GD','GE','O','RA','RB']) { const P = PAT[p];
-    h += `<polyline points="${pl(P.stops.map(s => STN[s]))}" fill="none" stroke="${COL[P.fam]}" stroke-width="${view.s > .2 ? 4 : 3}" stroke-linejoin="round" stroke-linecap="round" opacity="${routes.length ? .45 : .9}"/>`; }
+  const order = Object.keys(PAT).sort((a, b) => BUSFAM.has(PAT[b].fam) - BUSFAM.has(PAT[a].fam));
+  for (const p of order) { const P = PAT[p]; if (!famOn(P.fam)) continue; const bus = BUSFAM.has(P.fam);
+    h += `<polyline points="${pl(P.stops.map(s => STN[s]))}" fill="none" stroke="${COL[P.fam]}" stroke-width="${bus ? 2.2 : view.s > .2 ? 4 : 3}" ${bus ? 'stroke-dasharray="7 3"' : ''} stroke-linejoin="round" stroke-linecap="round" opacity="${routes.length ? .45 : .9}"/>`; }
   const r = routes[sel];
   if (r) for (const s of r.steps) {
     if (s.type === 'walk') h += `<polyline points="${pl(s.w.pts)}" fill="none" stroke="var(--walk)" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>`;
@@ -209,9 +222,10 @@ function draw() {
   const showAll = view.s > .16, used = new Set(r ? r.steps.flatMap(s => [s.from, s.to, s.s]).filter(Boolean) : []);
   let lab = '';
   for (const s in STN) { const [x, y] = toS(STN[s]); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
-    const big = MULTI.has(s) || used.has(s);
-    h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big ? 4.5 : 3}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${big ? 1.6 : 1.1}"><title>${s}</title></circle>`;
-    if (showAll || used.has(s) || (KEY.has(s) && view.s > .07)) lab += `<text x="${(x + 7).toFixed(1)}" y="${(y - 6).toFixed(1)}" font-size="${used.has(s) ? 12.5 : 11}" font-weight="${used.has(s) ? 600 : 400}" fill="var(--ink)" stroke="var(--bg)" stroke-width="3.5" paint-order="stroke" font-family="Verdana,Tahoma,sans-serif">${s.replace(' Convention Center', '').replace('/West End', '')}</text>`; }
+    const busOnly = !RAIL.has(s); if (busOnly && !used.has(s) && (view.s < .1 || !STOPON(s))) continue;
+    const big = (MULTI.has(s) && !busOnly) || used.has(s);
+    h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${big ? 4.5 : busOnly ? 2.2 : 3}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${big ? 1.6 : 1.1}"><title>${s}</title></circle>`;
+    if ((showAll && (!busOnly || view.s > .3)) || used.has(s) || (KEY.has(s) && view.s > .07)) lab += `<text x="${(x + 7).toFixed(1)}" y="${(y - 6).toFixed(1)}" font-size="${used.has(s) ? 12.5 : 11}" font-weight="${used.has(s) ? 600 : 400}" fill="var(--ink)" stroke="var(--bg)" stroke-width="3.5" paint-order="stroke" font-family="Verdana,Tahoma,sans-serif">${s.replace(' Convention Center', '').replace('/West End', '')}</text>`; }
   h += lab;
   for (const k of ['A', 'B']) if (pins[k]) { const [x, y] = toS(pins[k]);
     h += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><path d="M0 0 L-7 -14 A10 10 0 1 1 7 -14 Z" fill="${k === 'A' ? 'var(--ink)' : 'var(--accent)'}" stroke="var(--bg)" stroke-width="1.5"/><text x="0" y="-17.5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)" font-family="Verdana,Tahoma,sans-serif">${k}</text></g>`; }
@@ -221,44 +235,54 @@ function draw() {
 
 // ---------- results
 function stepHTML(s, i, n) {
-  if (s.type === 'walk') { const to = s.to === 'end' ? 'your destination' : s.to, fr = s.from === 'start' ? 'start' : s.from;
+  if (s.type === 'walk') { const to = s.to === 'end' ? (names.B || 'your destination') : s.to, fr = s.from === 'start' ? 'start' : s.from;
     const via = s.w.bridge ? ` over the ${s.w.bridge}` : '';
     return `<li style="--c:var(--walk)"><span class="t">${fmt(wt(s.w))} min</span>Walk ${Math.round(wd(s.w))} m to ${to}${via}<small>${i === 0 && s.to === 'end' ? 'No train at all.' : ''}</small></li>`; }
-  if (s.type === 'xfer') return `<li style="--c:var(--mute)"><span class="t">${fmt(st.xf)} min</span>Change to the ${s.f2} Line at ${s.s}</li>`;
-  const Hm = s.H/s.m, br = s.m > 1 ? `${s.m} branches every ${s.H} min, so a train every ${fmt(Hm)} min` : `a train every ${fmt(Hm)} min`;
+  if (s.type === 'xfer') return `<li style="--c:var(--mute)"><span class="t">${fmt(st.xf)} min</span>Change to the ${famName(s.f2)} at ${s.s}</li>`;
+  const Hm = s.Hm, veh = BUSFAM.has(s.f) ? 'bus' : 'train', br = s.m > 1 ? `${s.m} services share this stretch, so a ${veh} every ${fmt(Hm)} min` : `a ${veh} every ${fmt(Hm)} min`;
   const f = st.model === 'clock' ? `H/2 = ${fmt(Hm)}/2` : st.model === 'jitter' ? `H/2 + σ²/H = ${fmt(Hm/2)} + ${fmt(st.sig*st.sig/Hm, 2)}` : `≈ H·N/(N+1) = ${fmt(Hm)}·12/13`;
-  return `<li style="--c:${COL[s.f]}"><span class="t">${fmt(s.wait + s.ride)} min</span>${s.f} Line from ${s.from} to ${s.to}<small>expected wait ${f} = ${fmt(s.wait)} min (${br}); ride ${fmt(s.ride)} min, ${s.stops} stop${s.stops > 1 ? 's' : ''}</small></li>`;
+  return `<li style="--c:${COL[s.f]}"><span class="t">${fmt(s.wait + s.ride)} min</span>${famName(s.f, s.lab)} from ${s.from} to ${s.to}<small>expected wait ${f} = ${fmt(s.wait)} min (${br}); ride ${fmt(s.ride)} min, ${s.stops} stop${s.stops > 1 ? 's' : ''}${BUSFAM.has(s.f) ? ' in street traffic' : ''}</small></li>`;
 }
-function label(r) { return r.first ? `${r.first.replace(' Convention Center', '')}` : 'On foot'; }
+function label(r, inline) { if (!r.first) return inline ? 'walking the whole way' : 'On foot'; const n = r.first.replace(' Convention Center', '');
+  return routes.filter(y => y.first === r.first).length > 1 ? `${n} (${r.lines[0]})` : n; }
 function render() {
   const res = $('result'), stp = $('steps'), alts = $('alts');
-  if (!pins.A || !pins.B) { routes = []; res.innerHTML = `<p class="empty">${pins.A ? 'Now place the end pin.' : 'Place both pins to see the best route.'}</p>`; stp.innerHTML = ''; alts.innerHTML = ''; $('curve').innerHTML = ''; draw(); return; }
+  if (!pins.A || !pins.B) { routes = []; res.innerHTML = `<p class="empty">${pins.A ? 'Now place the end pin.' : 'Place both pins to see the best route.'}</p>`; stp.innerHTML = ''; alts.innerHTML = ''; $('curve').innerHTML = ''; $('altsBox').hidden = $('curveBox').hidden = true; draw(); return; }
   routes = solve(); if (sel >= routes.length) sel = 0;
+  $('altsBox').hidden = $('curveBox').hidden = false; show(); }
+function show() {
+  const res = $('result'), stp = $('steps'), alts = $('alts');
+  if (!routes.length) return;
+  const nShow = expanded ? routes.length : Math.min(3, routes.length); if (sel >= nShow) sel = 0;
   const best = routes[0], r = routes[sel];
   const walkR = routes.find(x => !x.first);
-  let verdict = best.first ? `Walk to ${best.first}.` : 'Walk the whole way.';
-  if (best.first && routes[1]) verdict += ` It beats ${label(routes[1])} by ${fmt(routes[1].E - best.E)} min on average.`;
+  let verdict = best.first ? `Walk to ${best.first} and take the ${best.lines[0]}.` : 'Walk the whole way.';
+  if (best.first && routes[1]) verdict += ` It beats ${label(routes[1], true)} by ${fmt(routes[1].E - best.E)} min on average.`;
   if (!best.first && routes[1]) verdict += ` The best train, from ${label(routes[1])}, is ${fmt(routes[1].E - best.E)} min slower.`;
   let sw = '';
   if (routes[1]) { const x = best, y = routes[1];
     if (Math.abs(x.b - y.b) > 1 && (x.a - y.a)*(x.b - y.b) < 0) { const vc = (y.b - x.b)/(60*(x.a - y.a));
-      if (vc > 0.3 && vc < 4) sw = ` ${label(y)} becomes the better bet if you walk ${y.b > x.b ? 'faster' : 'slower'} than ${vc.toFixed(2)} m/s, where the two lines on the speed chart cross.`; } }
+      if (vc > 0.3 && vc < 4) sw = ` ${y.first ? label(y) : 'Walking the whole way'} becomes the better bet if you walk ${y.b > x.b ? 'faster' : 'slower'} than ${vc.toFixed(2)} m/s, where the two lines on the speed chart cross.`; } }
   res.innerHTML = `<div class="big"><b>${fmt(r.E)} min</b><span>${sel === 0 ? 'expected, door to door' : 'expected, via ' + label(r)}</span></div><p class="verdict">${verdict}</p><p class="note">${fmt(r.p10)} to ${fmt(r.p90)} min on 8 trips in 10. Walking the whole way: ${fmt(walkR.E)} min.${sw}</p>`;
   stp.innerHTML = r.steps.map((s, i) => stepHTML(s, i, r.steps.length)).join('');
-  const lo = Math.min(...routes.map(x => x.p10)), hi = Math.max(...routes.map(x => x.p90)), sc = x => ((x - lo)/(hi - lo || 1))*100;
-  alts.innerHTML = routes.map((x, i) => `<button class="alt" data-i="${i}" aria-pressed="${i === sel}"><span class="sw" style="background:${x.col}"></span><span>${label(x)}<br><small style="color:var(--mute)">${x.first ? [...new Set(x.lines)].join(' + ') : 'walk'}</small></span><span class="tr"><span class="r" style="left:${sc(x.p10)}%;width:${Math.max(1, sc(x.p90) - sc(x.p10))}%"></span><span class="m" style="left:calc(${sc(x.E)}% - 1.5px);background:${x.col}"></span></span><span class="n">${fmt(x.E)}</span></button>`).join('');
+  const vis = routes.slice(0, nShow);
+  const lo = Math.min(...vis.map(x => x.p10)), hi = Math.max(...vis.map(x => x.p90)), sc = x => ((x - lo)/(hi - lo || 1))*100;
+  alts.innerHTML = vis.map((x, i) => `<button class="alt" data-i="${i}" aria-pressed="${i === sel}"><span class="sw" style="background:${x.col}"></span><span>${label(x)}<br><small style="color:var(--mute)">${x.first ? [...new Set(x.lines)].join(' + ') : 'walk'}</small></span><span class="tr"><span class="r" style="left:${sc(x.p10)}%;width:${Math.max(1, sc(x.p90) - sc(x.p10))}%"></span><span class="m" style="left:calc(${sc(x.E)}% - 1.5px);background:${x.col}"></span></span><span class="n">${fmt(x.E)}</span></button>`).join('')
+    + (routes.length > 3 ? `<button class="more" id="more" type="button" aria-expanded="${expanded}">${expanded ? '&#9650; Show the top 3 only' : `&#9660; Show ${routes.length - 3} more option${routes.length - 3 > 1 ? 's' : ''}`}</button>` : '');
+  $('altsH').textContent = expanded || routes.length <= 3 ? `Every station worth walking to (${routes.length})` : `Top 3 of ${routes.length} options`;
   drawCurve(); draw(); save();
 }
 function drawCurve() {
-  const s = $('curve'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const s = $('curve'), W = s.clientWidth, H = s.clientHeight; if (!W) return; if (!routes.length) { s.innerHTML = ''; return; }
   const L = 40, R = 10, T = 10, B = 30, v0 = .6, v1 = 2.4;
   const f = (x, v) => x.a + x.b/(v*60);
-  let ys = []; for (const x of routes) for (let v = v0; v <= v1 + 1e-9; v += .05) ys.push(f(x, v));
+  const vis = routes.slice(0, expanded ? routes.length : 3);
+  let ys = []; for (const x of vis) for (let v = v0; v <= v1 + 1e-9; v += .05) ys.push(f(x, v));
   ys.sort((a, b) => a - b); const y0 = Math.floor(ys[0]/5)*5, y1 = Math.min(Math.ceil(ys[Math.floor(ys.length*.85)]/5)*5 + 5, Math.ceil(ys.at(-1)/5)*5);
   const X = v => L + (v - v0)/(v1 - v0)*(W - L - R), Y = y => T + (1 - (y - y0)/(y1 - y0))*(H - T - B);
   let h = `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="var(--ink)" stroke-width=".8"/>`;
   h += `<clipPath id="cp"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath><g clip-path="url(#cp)">`;
-  routes.forEach((x, i) => { let d = ''; for (let v = v0; v <= v1 + 1e-9; v += .02) d += (d ? 'L' : 'M') + X(v).toFixed(1) + ',' + Y(f(x, v)).toFixed(1);
+  vis.forEach((x, i) => { let d = ''; for (let v = v0; v <= v1 + 1e-9; v += .02) d += (d ? 'L' : 'M') + X(v).toFixed(1) + ',' + Y(f(x, v)).toFixed(1);
     h += `<path d="${d}" fill="none" stroke="${x.col}" stroke-width="${i === sel ? 2.6 : 1.4}"/>`; });
   h += `<line x1="${X(st.v)}" x2="${X(st.v)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2 3"/></g>`;
   for (let v = .8; v <= 2.4; v += .4) h += `<line x1="${X(v)}" x2="${X(v)}" y1="${H - B}" y2="${H - B - 4}" stroke="var(--ink)"/><text x="${X(v)}" y="${H - B + 14}" text-anchor="middle">${v.toFixed(1)}</text>`;
@@ -269,8 +293,8 @@ function drawCurve() {
 }
 
 // ---------- controls
-const out = {v: () => `${st.v.toFixed(2)} m/s · ${(st.v*2.237).toFixed(1)} mph`, sig: () => `${st.sig} min`, hR: () => `${st.hR} min`, hO: () => `${st.hO} min`, hG: () => `${st.hG} min`, xf: () => `${st.xf} min`, dw: () => `${st.dw} s`, det: () => `× ${st.det.toFixed(2)}`};
-function syncCtl() { $('basemap').value = st.base || 'voyager'; for (const k in out) { $(k).value = st[k]; $(k + 'O').textContent = out[k](); }
+const out = {v: () => `${st.v.toFixed(2)} m/s · ${(st.v*2.237).toFixed(1)} mph`, sig: () => `${st.sig} min`, hR: () => `${st.hR} min`, hO: () => `${st.hO} min`, hG: () => `${st.hG} min`, hB: () => `${st.hB} min`, xf: () => `${st.xf} min`, dw: () => `${st.dw} s`, det: () => `× ${st.det.toFixed(2)}`};
+function syncCtl() { $('basemap').value = st.base || DEF.base; for (const k in out) { $(k).value = st[k]; $(k + 'O').textContent = out[k](); }
   for (const b of $('model').children) b.setAttribute('aria-pressed', b.dataset.m === st.model); $('sigC').hidden = st.model !== 'jitter'; }
 let raf = 0; const update = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { syncCtl(); render(); }); };
 for (const k in out) $(k).addEventListener('input', e => { st[k] = +e.target.value; update(); });
@@ -279,18 +303,9 @@ $('reset').addEventListener('click', () => { Object.assign(st, DEF); update(); }
 $('mode').addEventListener('click', e => { const m = e.target.dataset.m; if (m) setMode(m); });
 function setMode(m) { mode = m; for (const b of $('mode').children) b.setAttribute('aria-pressed', b.dataset.m === m);
   $('hint').textContent = m === 'A' ? 'Tap the map to place the start pin.' : 'Tap the map to place the end pin.'; }
-$('alts').addEventListener('click', e => { const b = e.target.closest('.alt'); if (b) { sel = +b.dataset.i; render(); } });
-const PRESETS = [
-  ['MIT to Harvard Square', [42.3591, -71.0935], [42.3734, -71.1189], [42.352, -71.125, 42.378, -71.08]],
-  ["Polcari's (North End) to Copley", [42.36365, -71.05575], [42.3499, -71.0775], [42.345, -71.085, 42.370, -71.05]],
-  ['MIT to Copley', [42.3591, -71.0935], [42.3499, -71.0775], [42.343, -71.105, 42.368, -71.055]],
-  ['MIT to Yamato II (545 Boylston St)', [42.3591, -71.0935], [42.3503, -71.0757], [42.343, -71.105, 42.368, -71.055]],
-  ['MIT to Lechmere', [42.3591, -71.0935], [42.3716, -71.0766], [42.350, -71.105, 42.376, -71.055]],
-  ['MIT to Kenmore Square', [42.3591, -71.0935], [42.3489, -71.0952], [42.343, -71.11, 42.365, -71.07]],
-  ["Polcari's to Charlestown (La Saison)", [42.36365, -71.05575], [42.3762, -71.0655], [42.358, -71.08, 42.38, -71.045]],
-];
-$('preset').innerHTML += PRESETS.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('');
-$('preset').addEventListener('change', e => { const p = PRESETS[+e.target.value]; if (!p) return; pins.A = p[1]; pins.B = p[2]; sel = 0; fit(p[3]); setMode('A'); render(); });
+$('alts').addEventListener('click', e => { if (e.target.closest('#more')) { expanded = !expanded; show(); return; }
+  const b = e.target.closest('.alt'); if (b) { sel = +b.dataset.i; show(); } });
+if (!CARTO_KEY) for (const o of [...$('basemap').options]) if (o.value === 'voyager' || o.value === 'light') o.remove();
 $('basemap').addEventListener('change', e => { st.base = e.target.value; tilesOK = false; tileErr = 0; save(); draw(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => draw());
 // address search (OpenStreetMap Nominatim), limited to the Boston area
@@ -302,16 +317,16 @@ $('search').addEventListener('submit', async e => { e.preventDefault(); const q 
     if (!js.length) { hits.innerHTML = '<button type="button" disabled>No match in the Boston area.</button>'; return; }
     hits.innerHTML = js.map((x, i) => `<button type="button" data-i="${i}">${x.display_name.split(',').slice(0, 3).join(',')}</button>`).join('');
     hits.onclick = ev => { const bt = ev.target.closest('button[data-i]'); if (!bt) return; const x = js[+bt.dataset.i];
-      placePin([+x.lat, +x.lon], true); hits.hidden = true; };
+      placePin([+x.lat, +x.lon], true, x.display_name.split(',')[0]); hits.hidden = true; };
   } catch (err) { hits.innerHTML = '<button type="button" disabled>Search needs an internet connection; it may be blocked in this preview.</button>'; }
 });
 document.addEventListener('click', e => { if (!e.target.closest('#search')) $('hits').hidden = true; });
 $('locate').addEventListener('click', () => {
   if (!navigator.geolocation) { $('hint').textContent = 'Location is not available in this browser.'; return; }
-  navigator.geolocation.getCurrentPosition(p => { const m = mode; setMode('A'); placePin([p.coords.latitude, p.coords.longitude], true); if (m === 'B') setMode('B'); },
+  navigator.geolocation.getCurrentPosition(p => { const m = mode; setMode('A'); placePin([p.coords.latitude, p.coords.longitude], true, 'your location'); if (m === 'B') setMode('B'); },
     () => { $('hint').textContent = 'Location was not shared, or is blocked here. Tap the map instead.'; }, {enableHighAccuracy: true, timeout: 8000});
 });
-function placePin(ll, center) { pins[mode] = ll; sel = 0; $('preset').value = '';
+function placePin(ll, center, name) { pins[mode] = ll; names[mode] = name || null; sel = 0;
   if (center) { const q = prj(ll); view.x = q[0]; view.y = q[1]; view.s = Math.max(view.s, .35); }
   setMode(mode === 'A' ? 'B' : 'A'); render(); }
 $('zin').addEventListener('click', () => { view.s = Math.min(8, view.s*1.4); draw(); });
@@ -325,12 +340,12 @@ svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); p
     drag = {x: e.offsetX, y: e.offsetY, vx: view.x, vy: view.y, moved: false}; }
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: view.s}; drag = null; } });
 svg.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
-  if (pinDrag) { pins[pinDrag] = toW(e.offsetX, e.offsetY); draw(); return; }
+  if (pinDrag) { pins[pinDrag] = toW(e.offsetX, e.offsetY); names[pinDrag] = null; draw(); return; }
   if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; view.s = pinch.s*Math.hypot(a[0] - b[0], a[1] - b[1])/pinch.d; draw(); return; }
   if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; if (Math.hypot(dx, dy) > 4) drag.moved = true;
     if (drag.moved) { view.x = drag.vx - dx/view.s; view.y = drag.vy - dy/view.s; draw(); } } });
 svg.addEventListener('pointerup', e => { ptrs.delete(e.pointerId);
-  if (pinDrag) { pinDrag = null; sel = 0; $('preset').value = ''; render(); return; }
+  if (pinDrag) { pinDrag = null; sel = 0; render(); return; }
   if (drag && !drag.moved && !pinch) placePin(toW(e.offsetX, e.offsetY), false);
   if (ptrs.size < 2) pinch = null; drag = null; });
 svg.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); drag = null; pinch = null; pinDrag = null; });
@@ -340,10 +355,27 @@ svg.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(-e.d
 new ResizeObserver(() => { draw(); drawCurve(); }).observe(box);
 new ResizeObserver(() => drawCurve()).observe($('curve'));
 
-function save() { try { localStorage.setItem('bsa', JSON.stringify({pins, st})); } catch (e) {} }
-function load() { try { const o = JSON.parse(localStorage.getItem('bsa') || 'null'); if (o) { Object.assign(st, o.st || {}); delete st.tiles; if (!st.base) st.base = 'voyager'; if (o.pins) Object.assign(pins, o.pins); return true; } } catch (e) {} return false; }
+function save() { try { localStorage.setItem('bsa', JSON.stringify({pins, st})); } catch (e) {}
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search); }   // a shared link is used once, then the page remembers the trip itself
+function load() { try { const o = JSON.parse(localStorage.getItem('bsa') || 'null'); if (o) { Object.assign(st, o.st || {}); delete st.tiles; if (!st.base || (!CARTO_KEY && (st.base === 'voyager' || st.base === 'light'))) st.base = DEF.base; if (o.pins) Object.assign(pins, o.pins); return true; } } catch (e) {} return false; }
 
-fit([42.343, -71.105, 42.368, -71.055]);
-if (!load() || !pins.A || !pins.B) { const p = PRESETS[2]; pins.A = p[1]; pins.B = p[2]; $('preset').value = '2'; }
-syncCtl(); setMode('A'); render();
+fit([42.335, -71.125, 42.385, -71.02]);
+load(); fromHash();
+$('clear').addEventListener('click', () => { pins.A = pins.B = null; names.A = names.B = null; sel = 0; setMode('A'); render(); save(); });
+// speed presets: Joie walks slow, Brendan walks fast
+$('presets').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { st.v = +b.dataset.v; update(); } });
+// shareable link: #a=lat,lon&b=lat,lon&v=1.34&m=clock
+function link() { const f = p => p.map(x => x.toFixed(5)).join(',');
+  return location.href.split('#')[0] + '#' + new URLSearchParams({a: f(pins.A), b: f(pins.B), v: st.v.toFixed(2), m: st.model}).toString(); }
+$('share').addEventListener('click', async () => { if (!pins.A || !pins.B) { $('hint').textContent = 'Place both pins first, then copy the link.'; return; }
+  const url = link(); history.replaceState(null, '', url);
+  try { await navigator.clipboard.writeText(url); $('hint').textContent = 'Link copied. Anyone who opens it sees this trip at this walking speed.'; }
+  catch (e) { $('hint').textContent = 'Copy this link from the address bar: ' + url; } });
+function fromHash() { const q = new URLSearchParams(location.hash.slice(1)); const p = k => (q.get(k) || '').split(',').map(Number);
+  const a = p('a'), b = p('b'); if (a.length !== 2 || b.length !== 2 || a.some(isNaN) || b.some(isNaN)) return false;
+  pins.A = a; pins.B = b; names.A = names.B = null;
+  if (q.get('v') && !isNaN(+q.get('v'))) st.v = Math.min(2.4, Math.max(0.6, +q.get('v')));
+  if (['clock', 'jitter', 'random'].includes(q.get('m'))) st.model = q.get('m');
+  fit([Math.min(a[0], b[0]) - .004, Math.min(a[1], b[1]) - .006, Math.max(a[0], b[0]) + .004, Math.max(a[1], b[1]) + .006]); return true; }
+syncCtl(); setMode(pins.A && !pins.B ? 'B' : 'A'); render();
 }
